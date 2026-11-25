@@ -7,8 +7,10 @@ import json
 import random
 import re
 import uuid
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
+import altair as alt
 import pandas as pd
 import streamlit as st
 
@@ -276,9 +278,9 @@ def render_problem(g: dict):
                  "or TVmaze may be busy right now.", title="Can't reach TVmaze", icon=":material/cloud_off:")
         st.caption(g.get("problem_detail", ""))
         cols = st.columns(2)
-        cols[0].button("Try again", on_click=on_retry, args=(mode,), icon=":material/refresh:", width="stretch")
+        cols[0].button("Try again", key="retry", on_click=on_retry, args=(mode,), icon=":material/refresh:", width="stretch")
         if len(g["queue"]) > 1:
-            cols[1].button("Try another show", on_click=on_skip_show, args=(mode,),
+            cols[1].button("Try another show", key="skip_show", on_click=on_skip_show, args=(mode,),
                            icon=":material/shuffle:", width="stretch")
     else:
         st.error("None of the drawn shows had enough clues. Try different filters.", title="No playable show")
@@ -309,7 +311,7 @@ def render_round(g: dict, df: pd.DataFrame, labels: dict):
         render_answer(r)
         last = mode == "daily" or g["round_no"] == g["rounds"]
         label = "Done" if mode == "daily" else ("See results" if last else "Next round")
-        st.button(label, type="primary", on_click=on_next_round, args=(mode,), icon=":material/arrow_forward:")
+        st.button(label, type="primary", key="next_round", on_click=on_next_round, args=(mode,), icon=":material/arrow_forward:")
         return
 
     # Guess box over the WHOLE pool, not only the filtered shows, so the list itself gives nothing away.
@@ -322,11 +324,11 @@ def render_round(g: dict, df: pd.DataFrame, labels: dict):
         st.caption("That was the last clue. The next wrong guess ends the round.")
 
     buttons = st.columns(3)
-    buttons[0].button("Guess", type="primary", on_click=on_guess, args=(mode, labels), icon=":material/check:",
+    buttons[0].button("Guess", type="primary", key="guess", on_click=on_guess, args=(mode, labels), icon=":material/check:",
                       disabled=st.session_state.get(guess_key(g)) is None, width="stretch")
-    buttons[1].button("Next clue", on_click=on_next_clue, args=(mode,), icon=":material/lightbulb:",
+    buttons[1].button("Next clue", key="next_clue", on_click=on_next_clue, args=(mode,), icon=":material/lightbulb:",
                       disabled=r["shown"] == n_clues, width="stretch")
-    buttons[2].button("Give up", on_click=on_give_up, args=(mode,), icon=":material/flag:", width="stretch")
+    buttons[2].button("Give up", key="give_up", on_click=on_give_up, args=(mode,), icon=":material/flag:", width="stretch")
 
 
 def render_summary(g: dict, df: pd.DataFrame):
@@ -423,17 +425,105 @@ def play_page():
         needed = game.min_pool(rounds)
         st.metric("Shows match", count, border=True)
         if count >= needed:
-            st.button(f"Start {rounds} rounds", type="primary", icon=":material/play_arrow:", width="stretch",
+            st.button(f"Start {rounds} rounds", type="primary", icon=":material/play_arrow:", width="stretch", key="start",
                       on_click=start_custom, args=(filters, rounds, df))
         else:
             culprit = game.most_restrictive_filter(df, filters)
             hint = f" The filter costing you the most shows: **{culprit}**." if culprit else ""
             st.warning(f"{rounds} rounds need at least {needed} matching shows, but only {count} match.{hint}",
                        icon=":material/filter_alt_off:")
-            st.button(f"Start {rounds} rounds", type="primary", icon=":material/play_arrow:", width="stretch", disabled=True)
+            st.button(f"Start {rounds} rounds", type="primary", icon=":material/play_arrow:", width="stretch",
+                      key="start", disabled=True)
 
 
-pages = [st.Page(play_page, title="Play", icon=":material/play_arrow:", url_path="play", default=True)]
+def daily_page():
+    conn = get_conn()
+    df, labels = get_pool(conn)
+    today = date.today()
+    st.title("Daily puzzle")
+    st.caption("One show a day, the same for everyone. One attempt, so choose your clues wisely.")
+
+    current, best = history.streaks(conn, today)
+    cols = st.columns(2)
+    cols[0].metric("Current streak", f"{current} day{'s' if current != 1 else ''}", border=True)
+    cols[1].metric("Best streak", f"{best} day{'s' if best != 1 else ''}", border=True)
+
+    played = history.daily_game(conn, today)
+    g = state("daily")
+    if played is not None and g is None:
+        # Already done today: show the saved result. The show's row comes from the pool.
+        row = df[df["id"] == played["show_id"]].iloc[0].to_dict()
+        result = {"row": row}
+        if played["solved"]:
+            st.success(f"{played['points']} points, solved with {played['clues_used']} "
+                       f"clue{'s' if played['clues_used'] != 1 else ''}.", title="You solved today's puzzle",
+                       icon=":material/check_circle:")
+        else:
+            st.error("No points today. Come back tomorrow.", title="Not this time", icon=":material/cancel:")
+        render_answer(result)
+        tomorrow = datetime.combine(today + timedelta(days=1), time.min)
+        minutes = int((tomorrow - datetime.now()).total_seconds() // 60)
+        st.info(f"Next puzzle in {minutes // 60:02d}:{minutes % 60:02d}", icon=":material/schedule:")
+    elif g is not None:
+        render_game("daily", df, labels)
+    elif game.daily_show_id(df, today) is None:
+        st.info("The pool has no easy shows yet, so there is no daily puzzle.")
+    else:
+        st.button("Play today's puzzle", type="primary", key="start_daily", icon=":material/play_arrow:", width="stretch",
+                  on_click=start_daily, args=(df, today))
+
+
+def stats_page():
+    conn = get_conn()
+    s = history.stats(conn)
+    current, best = history.streaks(conn, date.today())
+    st.title("Your stats")
+    if s["games_played"] == 0:
+        st.info("Nothing here yet. Play a game and your numbers show up on this page.", icon=":material/insights:")
+        return
+
+    row1 = st.columns(4)
+    row1[0].metric("Games played", s["games_played"], border=True)
+    row1[1].metric("Avg clues to solve", f"{s['avg_clues_to_solve']:.1f}" if s["rounds_solved"] else "–", border=True)
+    row1[2].metric("Solved on clue 1", s["first_clue_solves"], border=True)
+    row1[3].metric("Best game score", s["best_score"], border=True)
+    row2 = st.columns(2)
+    row2[0].metric("Daily streak", f"{current} day{'s' if current != 1 else ''}", border=True)
+    row2[1].metric("Best daily streak", f"{best} day{'s' if best != 1 else ''}", border=True)
+
+    st.subheader("When do you solve it?")
+    order = [str(k) for k in range(1, clue_lib.MAX_CLUES + 1)] + ["Unsolved"]
+    chart = pd.DataFrame({
+        "Clues needed": order,
+        "Rounds": [s["solved_at"][k] for k in range(1, clue_lib.MAX_CLUES + 1)] + [s["unsolved"]],
+    })
+    # Altair rather than st.bar_chart: it keeps "10" after "9" and "Unsolved" last (text would sort alphabetically).
+    st.altair_chart(
+        alt.Chart(chart).mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4).encode(
+            x=alt.X("Clues needed:N", sort=order, axis=alt.Axis(labelAngle=0)),
+            y=alt.Y("Rounds:Q", axis=alt.Axis(tickMinStep=1)),
+            tooltip=["Clues needed", "Rounds"],
+        ),
+        alt="Bar chart: how many rounds were solved with 1 to 10 clues, and how many were not solved",
+    )
+
+    st.subheader("Last games")
+    recent = pd.DataFrame(s["last_games"])
+    recent["finished_at"] = pd.to_datetime(recent["finished_at"]).dt.strftime("%d %b %Y, %H:%M")
+    recent["mode"] = recent["mode"].map({"custom": "Custom", "daily": "Daily"})
+    recent["score"] = recent["score"].astype(str) + " / " + (recent["rounds_planned"] * game.MAX_POINTS).astype(str)
+    st.dataframe(
+        recent[["finished_at", "mode", "rounds_planned", "score"]].rename(
+            columns={"finished_at": "Finished", "mode": "Mode", "rounds_planned": "Rounds", "score": "Score"}),
+        hide_index=True, width="stretch", alt="The last 10 finished games",
+    )
+
+
+pages = [
+    st.Page(play_page, title="Play", icon=":material/play_arrow:", url_path="play", default=True),
+    st.Page(daily_page, title="Daily", icon=":material/today:", url_path="daily"),
+    st.Page(stats_page, title="Stats", icon=":material/insights:", url_path="stats"),
+]
 navigation = st.navigation(pages, position="top")
 navigation.run()
 
