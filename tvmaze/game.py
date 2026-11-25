@@ -194,7 +194,7 @@ class Cell:
     column: str
     text: str  # what the guessed show has
     state: str
-    symbol: str  # ✓ match, ≈ close, ✗ miss; for numbers an arrow towards the answer (double arrow = far away)
+    symbol: str  # ✓ match, ≈ close, ✗ miss; for numbers an arrow towards the answer (double arrow = far off)
     note: str  # the same thing in words, for screen readers
 
 
@@ -208,7 +208,7 @@ def _number_cell(column: str, guess, answer, text: str, near: float, close: floa
     way = "higher" if diff > 0 else "lower"
     if abs(diff) <= close:
         return Cell(column, text, "close", "↑" if diff > 0 else "↓", f"close, the answer is {way}")
-    return Cell(column, text, "miss", "⇈" if diff > 0 else "⇊", f"far off, the answer is {way}")
+    return Cell(column, text, "miss", "↑↑" if diff > 0 else "↓↓", f"far off, the answer is {way}")
 
 
 def _flag(code: str | None) -> str:
@@ -306,9 +306,9 @@ def resolve_guess(text: str, index: list[tuple[int, str]]) -> int | None:
 
 
 def guess_options(df: pd.DataFrame, labels: dict[int, str]) -> list[list]:
-    """[[id, label], ...] for the autocomplete, most popular first (the first match in the list wins ties)."""
+    """[[id, name, label], ...] for the autocomplete, most popular first (the first match in the list wins ties)."""
     ranked = df.sort_values(["weight", "id"], ascending=[False, True])
-    return [[int(i), labels[int(i)]] for i in ranked["id"]]
+    return [[int(row.id), row.name, labels[int(row.id)]] for row in ranked.itertuples()]
 
 
 def daily_number(day: date) -> int:
@@ -316,13 +316,27 @@ def daily_number(day: date) -> int:
     return max(1, (day - DAILY_START).days + 1)
 
 
-def result_line(wrong_closeness: list[int], solved: bool, daily_no: int | None = None) -> str:
-    """The shareable line, e.g. 'Clue by Clue · Daily #12  🟥🟥🟨🟩  4/6'.
+def squares(wrong_closeness: list[int], solved: bool) -> str:
+    """One emoji per guess: 🟨 a wrong guess that was close (4 or more green/yellow tiles), 🟥 any other wrong guess,
+    🟩 the right one. wrong_closeness has one number per wrong guess (a skip counts as a wrong guess with 0)."""
+    return "".join("🟨" if n >= 4 else "🟥" for n in wrong_closeness) + ("🟩" if solved else "")
 
-    wrong_closeness: for each wrong guess (a skip counts as one with 0), how many of the 7 tiles were green/yellow.
-    🟨 = a wrong guess that was close (4 or more tiles), 🟥 = any other wrong guess, 🟩 = the right one.
-    """
-    squares = "".join("🟨" if n >= 4 else "🟥" for n in wrong_closeness) + ("🟩" if solved else "")
+
+def _title(daily_no: int | None) -> str:
+    return "Clue by Clue" + (f" · Daily #{daily_no}" if daily_no else "")
+
+
+def result_line(wrong_closeness: list[int], solved: bool, daily_no: int | None = None) -> str:
+    """The shareable line, e.g. 'Clue by Clue · Daily #12  🟥🟥🟨🟩  4/6'."""
     used = len(wrong_closeness) + (1 if solved else 0)
-    title = "Clue by Clue" + (f" · Daily #{daily_no}" if daily_no else "")
-    return f"{title}  {squares}  {used if solved else 'X'}/{MAX_GUESSES}"
+    return f"{_title(daily_no)}  {squares(wrong_closeness, solved)}  {used if solved else 'X'}/{MAX_GUESSES}"
+
+
+def plain_result_line(guesses_used: int, solved: bool, daily_no: int | None = None) -> str:
+    """The same line without squares, for a game played in an earlier session (only the count was saved)."""
+    return f"{_title(daily_no)}  {guesses_used if solved else 'X'}/{MAX_GUESSES}"
+
+
+def game_result_text(rounds: list[str], total: int, maximum: int) -> str:
+    """Share text for a whole custom game: the score, then the squares of every round (no show names, no spoilers)."""
+    return "\n".join([f"Clue by Clue  {total}/{maximum}", *rounds])

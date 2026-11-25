@@ -172,7 +172,7 @@ def _episode_clue(row: dict, details: dict, targets: list[str]) -> Clue | None:
     if not candidates:
         return None
     # Seeded by the show id: the same show always shows the same episode.
-    ep = random.Random(row["id"]).choice(candidates)
+    ep = random.Random(int(row["id"])).choice(candidates)  # int(): pandas gives numpy ints, which random rejects
     where = f"season {ep['season']}, episode {ep['number']}" if ep.get("season") and ep.get("number") else ""
     return Clue("episode", "An episode title", f"“{ep['name'].strip()}”" + (f" ({where})" if where else ""))
 

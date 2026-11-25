@@ -1,0 +1,123 @@
+/* The look of the game board. Flat, high contrast, big tiles; one accent colour, used for the primary button only.
+   Everything is scoped to the component (it lives in a shadow root), so nothing here leaks into the Streamlit page. */
+
+:host { display: block; }
+
+.board {
+  --text: var(--st-text-color, #F4EFE6);
+  --muted: rgba(244, 239, 230, 0.68);
+  --surface: var(--st-secondary-background-color, #1F1B2E);
+  --line: var(--st-border-color, #3A3452);
+  --accent: var(--st-primary-color, #FF8A3D);
+  --match: #1F7A45;   /* white text on it: 5.6 : 1 */
+  --close: #E0B431;   /* dark text on it: 9 : 1 */
+  max-width: 560px;
+  margin: 0 auto;
+  container-type: inline-size; /* lets the layout react to the width of the board itself, not of the window */
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.board *, .board *::before, .board *::after { box-sizing: border-box; }
+.board [hidden] { display: none !important; }
+.board p, .board h2, .board ul, .board ol { margin: 0; padding: 0; }
+
+/* --- top line --------------------------------------------------------------------------- */
+.topline { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; font-size: 15px; }
+.round-title { font-weight: 600; }
+.counter { color: var(--muted); }
+
+/* --- the zoomed episode still ------------------------------------------------------------ */
+.frame { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 8px; background: var(--surface); }
+.still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; will-change: transform; }
+.broken { display: none; position: absolute; inset: 0; align-items: center; justify-content: center; color: var(--muted); }
+.frame.is-broken .broken { display: flex; }
+
+/* --- text clues -------------------------------------------------------------------------- */
+.clues { list-style: none; margin-top: 14px; display: grid; gap: 10px; }
+.clues:empty { display: none; }
+.clue-label { display: block; color: var(--muted); font-size: 13px; }
+.clue-text { display: block; font-size: 16px; }
+
+/* --- guess box --------------------------------------------------------------------------- */
+.guessbox {
+  margin-top: 16px; display: grid; gap: 8px;
+  grid-template-columns: 2fr 1fr; grid-template-areas: "field field" "go skip";
+}
+.field { grid-area: field; position: relative; }
+.guess-btn { grid-area: go; }
+.skip-btn { grid-area: skip; }
+
+.input {
+  width: 100%; height: 52px; padding: 0 14px;
+  font: inherit; font-size: 16px; /* 16 px stops iOS Safari from zooming into the field */
+  color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+}
+.input::placeholder { color: var(--muted); }
+.input:disabled { opacity: 0.5; }
+
+.suggestions {
+  position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 10; list-style: none;
+  max-height: 340px; overflow-y: auto; background: #272238; border: 1px solid var(--line); border-radius: 8px;
+}
+.option { min-height: 48px; padding: 8px 14px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; cursor: pointer; }
+.option .meta { color: var(--muted); font-size: 14px; }
+.option[aria-selected="true"] { background: #3A3452; }
+.option.guessed { opacity: 0.45; }
+
+.btn {
+  min-height: 48px; padding: 0 20px; font: inherit; font-weight: 600; cursor: pointer;
+  color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 8px;
+}
+.btn:hover:not(:disabled) { background: var(--surface); }
+.btn.primary { color: #14121F; background: var(--accent); border-color: var(--accent); }
+.btn.primary:hover:not(:disabled) { background: #FF9D5C; }
+.btn:disabled { opacity: 0.45; cursor: default; }
+
+.board :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.message { min-height: 22px; margin-top: 8px; color: var(--close); font-size: 15px; }
+
+/* --- comparison rows (newest first) ------------------------------------------------------- */
+.rows { list-style: none; margin-top: 8px; display: grid; gap: 16px; }
+.row-name { margin-bottom: 6px; font-weight: 600; }
+.row-name .skipped { color: var(--muted); font-weight: 400; }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; perspective: 700px; }
+.tile {
+  display: flex; flex-direction: column; min-height: 78px; padding: 6px 7px 7px; border-radius: 6px;
+  background: var(--surface); border: 1px solid var(--line); overflow: hidden; backface-visibility: hidden;
+}
+.tile.match { background: var(--match); border-color: var(--match); color: #fff; }
+.tile.close { background: var(--close); border-color: var(--close); color: #14121F; }
+/* Top to bottom: the symbol (readable without colour), the value, the column name. */
+.tile-symbol { font-size: 15px; font-weight: 700; line-height: 1.2; }
+.tile-value {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  font-size: 13px; font-weight: 600; line-height: 1.2; overflow-wrap: break-word;
+}
+.tile-label { margin-top: auto; padding-top: 3px; font-size: 12px; opacity: 0.8; }
+.legend { margin-top: 14px; color: var(--muted); font-size: 13px; }
+
+/* --- end of round ------------------------------------------------------------------------ */
+.answer { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); transform-origin: 50% 0; }
+.answer-main { display: flex; gap: 16px; align-items: flex-start; }
+.poster { width: 96px; flex: none; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 6px; background: var(--surface); }
+.answer-name { font-size: 26px; line-height: 1.15; font-weight: 700; overflow-wrap: anywhere; }
+.answer-facts { margin-top: 4px; color: var(--muted); }
+.answer-points { margin-top: 10px; font-weight: 600; }
+.answer-link { display: inline-block; margin-top: 8px; color: var(--text); text-underline-offset: 3px; }
+.share { margin-top: 16px; padding: 12px 14px; background: var(--surface); border-radius: 8px; overflow-wrap: anywhere; }
+.answer-buttons { margin-top: 12px; display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
+
+/* --- when the board is wide enough: guess box on one line, all 7 tiles of a row on one line ---- */
+@container (min-width: 520px) {
+  .guessbox { grid-template-columns: 1fr auto auto; grid-template-areas: "field go skip"; }
+  .tiles { grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .tile-value { font-size: 12px; } /* 7 tiles side by side: words like "Animation" and "Showcase" must fit */
+}
+
+/* People who ask their system for less motion get none (the JS checks the same setting). */
+@media (prefers-reduced-motion: reduce) {
+  .board * { transition: none !important; animation: none !important; }
+}

@@ -1,0 +1,44 @@
+<div class="board" data-status="playing">
+  <div class="topline">
+    <span class="round-title"></span>
+    <span class="counter"></span>
+  </div>
+
+  <div class="frame">
+    <p class="broken">The picture could not be loaded.</p>
+  </div>
+
+  <ul class="clues"></ul>
+
+  <div class="guessbox">
+    <div class="field">
+      <input class="input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false"
+             aria-controls="suggestions" aria-label="Your guess: type a show name" placeholder="Type a show name"
+             autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      <ul class="suggestions" id="suggestions" role="listbox" hidden></ul>
+    </div>
+    <button class="btn primary guess-btn" type="button" disabled>Guess</button>
+    <button class="btn skip-btn" type="button">Skip</button>
+  </div>
+  <p class="message" role="status"></p>
+
+  <ol class="rows" aria-label="Your guesses, newest first"></ol>
+  <p class="legend" hidden>✓ same &nbsp; ≈ close &nbsp; ✗ different &nbsp; ↑ ↓ the answer is higher or lower &nbsp; ↑↑ ↓↓ far off</p>
+
+  <section class="answer" hidden aria-live="polite">
+    <div class="answer-main">
+      <img class="poster" alt="" hidden>
+      <div class="answer-text">
+        <h2 class="answer-name"></h2>
+        <p class="answer-facts"></p>
+        <p class="answer-points"></p>
+        <a class="answer-link" target="_blank" rel="noopener noreferrer">View on TVmaze</a>
+      </div>
+    </div>
+    <p class="share"></p>
+    <div class="answer-buttons">
+      <button class="btn primary next-btn" type="button">Next round</button>
+      <button class="btn copy-btn" type="button">Copy result</button>
+    </div>
+  </section>
+</div>

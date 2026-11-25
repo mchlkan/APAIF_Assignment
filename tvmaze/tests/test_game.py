@@ -174,7 +174,7 @@ def test_compare_a_show_with_itself_is_all_green(df):
 def test_premiered_arrow_points_towards_the_answer(df):
     later = cells(df, 169, 2993)["Premiered"]  # guess 2008, answer 2016: answer is later
     earlier = cells(df, 2993, 169)["Premiered"]
-    assert (later.symbol, earlier.symbol) == ("⇈", "⇊")  # 8 years apart = far = double arrow
+    assert (later.symbol, earlier.symbol) == ("↑↑", "↓↓")  # 8 years apart = far = double arrow
     assert later.state == earlier.state == "miss"
 
 
@@ -215,7 +215,7 @@ def test_rating_bands(df):
 
     assert rating_cell(8.1).state == "match"
     assert (rating_cell(7.5).state, rating_cell(7.5).symbol) == ("close", "↑")
-    assert (rating_cell(9.0).state, rating_cell(9.0).symbol) == ("miss", "⇊")
+    assert (rating_cell(9.0).state, rating_cell(9.0).symbol) == ("miss", "↓↓")
 
 
 def test_missing_values_never_crash_or_match(df):
@@ -274,10 +274,11 @@ def test_resolve_guess_prefers_the_better_known_show_on_a_tie():
     assert game.resolve_guess("The Office", index) == 1
 
 
-def test_guess_options_are_ids_with_labels_most_popular_first(df):
+def test_guess_options_are_id_name_label_most_popular_first(df):
     options = game.guess_options(df, game.guess_labels(df))
     assert len(options) == len(df) and options[0][0] in set(df["id"])
-    weights = [row(df, i).weight for i, _ in options]
+    assert [169, "Breaking Bad", "Breaking Bad (2008, US)"] in options
+    weights = [row(df, i).weight for i, _, _ in options]
     assert weights == sorted(weights, reverse=True)
 
 
@@ -315,3 +316,9 @@ def test_zoom_gets_wider_and_stills_never_go_backwards():
     assert game.ZOOM_BY_WRONG[0] == 3.0 and game.ZOOM_BY_WRONG[-1] == 1.0
     assert list(game.STILL_BY_WRONG) == sorted(game.STILL_BY_WRONG)
     assert len(game.ZOOM_BY_WRONG) == len(game.STILL_BY_WRONG) == game.MAX_GUESSES
+
+
+def test_plain_result_line_and_game_text():
+    assert game.plain_result_line(4, True, 12) == "Clue by Clue · Daily #12  4/6"
+    assert game.plain_result_line(6, False) == "Clue by Clue  X/6"
+    assert game.game_result_text(["🟥🟩", "🟩"], 9, 12) == "Clue by Clue  9/12\n🟥🟩\n🟩"
