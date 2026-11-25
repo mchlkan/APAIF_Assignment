@@ -519,6 +519,13 @@ def stats_page():
     )
 
 
+if get_pool(get_conn())[0].empty:
+    st.title("Clue by Clue")
+    st.error("The show pool is empty, so there is nothing to play yet. Fill it once from the TVmaze API with "
+             "`python build_pool.py --snapshot`, then reload this page.", title="No shows loaded",
+             icon=":material/database_off:")
+    st.stop()
+
 pages = [
     st.Page(play_page, title="Play", icon=":material/play_arrow:", url_path="play", default=True),
     st.Page(daily_page, title="Daily", icon=":material/today:", url_path="daily"),
