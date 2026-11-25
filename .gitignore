@@ -250,3 +250,7 @@ node_modules/
 
 # Momentum Dash: real Unsplash key lives here (copy from config.example.js)
 momentum-dash/config.js
+
+# TVmaze: local SQLite database (pool cache + play history), rebuilt on first run
+tvmaze/data/tvmaze.db
+tvmaze/data/tvmaze.db-*

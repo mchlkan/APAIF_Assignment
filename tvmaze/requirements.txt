@@ -1,0 +1,16 @@
+# TVmaze guess-the-show game — install with: pip install -r requirements.txt  (Python 3.12)
+# Pinned to the versions the project was built and tested with.
+# Storage is SQLite, which is part of Python's standard library (no package needed).
+
+# API calls
+requests==2.34.2
+
+# Interface (altair for the stats charts comes with streamlit)
+streamlit==1.67.0
+pandas==3.1.1
+
+# Poster blur (installed by streamlit anyway, pinned because we import it directly)
+pillow==13.0.0
+
+# Tests
+pytest==9.2.0
