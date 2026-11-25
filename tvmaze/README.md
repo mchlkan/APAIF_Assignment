@@ -57,34 +57,60 @@ the app restarts and is shared by everyone using the same instance. A shared dat
 needs logins or nicknames and write protection, which is more than this project needs.
 
 ## User interaction
-The app has three pages, reached from the navigation bar at the top (`app.py`, run from the `tvmaze/` folder with `streamlit run app.py`).
+The app (`app.py`, run from the `tvmaze/` folder with `streamlit run app.py`) has three pages in a navigation bar at the top.
+This is the second version of the game. The first version (ten text clues, a "Next clue" button, eight filters before the first
+round) was playtested and judged not fun and generic-looking, so the game loop and the look were rebuilt; the reasons and the research
+are in [`docs/plan.md`](docs/plan.md), section "v2".
 
-**Play** is a custom game.
-1. *Set up.* Filters for genre, type, era, country, language, status, episode length and difficulty, plus 3, 5 or 10 rounds.
-   A live counter shows how many shows match. A game with R rounds needs at least 3 × R matching shows (spares for shows that
-   turn out to have too few clues). Below that, Start is disabled and the app names the filter that costs the most shows.
-2. *Each round* starts with one clue (genres). A wrong guess or **Next clue** shows one more, up to ten, from vague (genres, year)
-   to obvious (lead actor). Solving with *k* clues visible earns 11 − *k* points, so 10 on the first clue and 1 on the last.
-   The poster clue is blurred and gets sharper with every later clue. The guess box is a type-to-search list of the **whole**
-   pool, not only the filtered shows, so the list itself gives nothing away. **Give up** ends the round with 0 points.
-3. *After each round* an answer card shows the poster, year, network and a link to the show on TVmaze. After the last round a
-   summary lists every round and the total.
+**Play (home).** One big button, **Play**: five rounds with well-known shows (easy and medium tier). Under it the **Daily puzzle**
+and four theme buttons (Classics = before 2000, Anime = Animation in Japanese, Crime night, Hard mode). Everything the first version
+offered as filters (genre, type, era, country, language, status, episode length, difficulty, 3/5/10 rounds) sits behind
+**Custom game**, with a live count of matching shows. A game with R rounds needs at least 3 x R matching shows (spares for shows
+with too little material). Below that, Start is disabled and the app names the filter that costs the most shows.
 
-**Daily** is one puzzle per day, the same show for everyone on the same pool: an easy show, picked by a random generator seeded
-with the date. There is one attempt. Afterwards the page shows the result, the time until the next puzzle and the daily streak.
+**A round** is built around one picture: an episode still, zoomed in three times on a random spot. You have **six guesses**.
+- The guess box works like a search box: type, pick with the mouse or the arrow keys and Enter. It searches the **whole** pool, so
+  the list itself gives nothing away. Typing is forgiving (case, accents, a leading "The", punctuation, small typos like
+  "braking bad"). **Skip** counts as a guess.
+- Every wrong guess adds a row of seven tiles comparing the guessed show with the hidden one: premiere year, genres, network,
+  country, type, rating and status. Green is the same, yellow is close, grey is different. Colour is never the only signal: each
+  tile also has a symbol (checkmark, tilde, cross, or arrows that point towards the answer, doubled when far off).
+- Every wrong guess also zooms the picture out one step, and from the third guess a different episode still appears. Text clues
+  arrive with later wrong guesses: an episode title (after 2), two character names (3), the plot summary with the show's name
+  blacked out (4) and the lead actor (5).
+- Solving on guess *k* earns 7 - *k* points (6 down to 1). After the round the answer appears (poster, year, network, a link to
+  TVmaze) with a **result line to copy**, for example `Clue by Clue · Daily #12  🟥🟥🟨🟩  4/6` (green: solved, yellow: a close wrong
+  guess with 4 or more green/yellow tiles, red: any other wrong guess). After the last round of a custom game a summary shows every round and
+  a share text without show names.
 
-**Stats** shows games played, average clues needed, first-clue solves, best game score, the daily streaks, a bar chart of how many
-rounds were solved with 1 to 10 clues (and how many were not solved) and the last 10 games. It has an empty state for a new player.
+**Daily** is one puzzle per day, the same show for everyone with the same pool: an easy show picked by a random generator seeded
+with the date. One attempt; afterwards the page shows the answer and the time until the next puzzle. The page also shows the streak
+(consecutive days with a solved puzzle). Daily #1 is 2026-12-01; earlier days count as #1.
 
-**When something goes wrong:** if the clues of a show cannot be fetched (no internet, TVmaze busy), the round shows a clear message
-with *Try again* and *Try another show* instead of a traceback. If the pool is empty the app says how to fill it. Games the player
-walks away from are not counted anywhere.
+**Stats** shows games, rounds and average guess in a few sentences, a bar chart of the guess on which rounds were solved (1 to 6, and
+not solved), the daily streaks and the last 10 games. It has an empty state for a new player.
 
-**Design choices worth knowing** (details and reasons are in `app.py`):
-- All game state is one dictionary in `st.session_state` per mode. Buttons use callbacks, so the state is updated *before* the page redraws.
-- Shows that have fewer than 6 usable clues (for example no cast and no rating) are skipped when a game is drawn.
-- Every clue that could contain the show's name is redacted (title, alternative titles, rare title words): over-redacting is fine, leaking is not.
-- The look comes from the theme in `.streamlit/config.toml` (no custom CSS).
+**When something goes wrong:** if the pictures of a show cannot be fetched (no internet, TVmaze busy), the round shows a message
+with *Try again* and *Try another show* instead of a traceback. If the pool is empty the app says how to fill it. Games the
+player walks away from are not counted anywhere.
+
+**How it is built** (reasons are in the code comments):
+- The round is **one custom Streamlit component** (`st.components.v2`, files in `board/`). Plain Streamlit widgets redraw on every
+  click and cannot flip tiles or zoom a picture. Python stays the source of truth: the component sends the picked show (or the typed
+  text), Python checks it, compares the two shows and sends the new state back; the component animates only what is new. The rules
+  (comparison, fuzzy matching, points, result line) are plain functions in `game.py` with tests.
+- **Speed.** While a round is played, the next show's details are fetched in a background thread, and the browser preloads its
+  pictures. A guess shows its row in about 90 ms and the next round opens in about 150 ms (measured in the browser).
+- **Motion** follows a few rules: one thing moves at a time (input shake, then the new row, then the picture, then the clue), every
+  animation is at most 300 ms with slow-in/slow-out easing, typing and hovering do not animate, and nothing animates when the
+  system asks for reduced motion.
+- **Layout:** one narrow column that is the phone layout, centred on desktop (works from 375 px wide, no horizontal scrolling).
+  The board reacts to its own width (container query): seven tiles per row when there is room, four plus three on a phone.
+- All game state is one dictionary in `st.session_state` per mode. A daily game is written to the database only when the round ends,
+  and only the number of guesses is stored (the existing table column `clues_used` now holds the guesses used), so a daily
+  puzzle reopened later shows the answer but not the individual guess rows.
+- The look is the theme in `.streamlit/config.toml` plus the board's own stylesheet. Same colours as before, but used sparingly: the
+  orange accent is only for the primary button, and the font is the system font.
 
 ## Setup
 _To do (task C)._
