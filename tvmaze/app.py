@@ -133,10 +133,13 @@ def prefetch(show_id: int):
     The thread opens its own database connection: a sqlite connection should not be used from two threads at once.
     """
     def work():
+        conn = db.connect()
         try:
-            pool.get_details(db.connect(), show_id)
+            pool.get_details(conn, show_id)
         except Exception:
             pass  # not fatal: the round will try again, and show the error, when it really needs the data
+        finally:
+            conn.close()
 
     running = inflight()
     if show_id not in running:
@@ -611,7 +614,7 @@ if get_pool(get_conn())["df"].empty:
              "`python build_pool.py --snapshot`, then reload this page.", title="No shows loaded")
     st.stop()
 
-PLAY_PAGE = st.Page(play_page, title="Play", url_path="play", default=True)
+PLAY_PAGE = st.Page(play_page, title="Play", default=True)
 DAILY_PAGE = st.Page(daily_page, title="Daily", url_path="daily")
 STATS_PAGE = st.Page(stats_page, title="Stats", url_path="stats")
 navigation = st.navigation([PLAY_PAGE, DAILY_PAGE, STATS_PAGE], position="top")
