@@ -1,0 +1,158 @@
+[
+ {
+  "name": "C\u1eadu B\u00e9 M\u1ea5t T\u00edch",
+  "country": {
+   "name": "Viet Nam",
+   "code": "VN",
+   "timezone": "Asia/Ho_Chi_Minh"
+  }
+ },
+ {
+  "name": "\u041e\u0447\u0435\u043d\u044c \u0441\u0442\u0440\u0430\u043d\u043d\u044b\u0435 \u0434\u0435\u043b\u0430",
+  "country": {
+   "name": "Russian Federation",
+   "code": "RU",
+   "timezone": "Asia/Kamchatka"
+  }
+ },
+ {
+  "name": "\u041a\u0440\u0430\u0439\u043d\u0435 \u0441\u0442\u0440\u0430\u043d\u043d\u044b\u0435 \u0441\u043e\u0431\u044b\u0442\u0438\u044f",
+  "country": {
+   "name": "Russian Federation",
+   "code": "RU",
+   "timezone": "Asia/Kamchatka"
+  }
+ },
+ {
+  "name": "\u0421\u0442\u0440\u0430\u043d\u043d\u0438 \u043d\u0435\u0449\u0430",
+  "country": {
+   "name": "Bulgaria",
+   "code": "BG",
+   "timezone": "Europe/Sofia"
+  }
+ },
+ {
+  "name": "Fremmede Ting",
+  "country": {
+   "name": "Norway",
+   "code": "NO",
+   "timezone": "Europe/Oslo"
+  }
+ },
+ {
+  "name": "\u0414\u0438\u0432\u043d\u0456 \u0434\u0438\u0432\u0430",
+  "country": {
+   "name": "Ukraine",
+   "code": "UA",
+   "timezone": "Europe/Kyiv"
+  }
+ },
+ {
+  "name": "Bagulhos Sinistros",
+  "country": {
+   "name": "Brazil",
+   "code": "BR",
+   "timezone": "America/Noronha"
+  }
+ },
+ {
+  "name": "\u602a\u5947\u7269\u8bed",
+  "country": {
+   "name": "China",
+   "code": "CN",
+   "timezone": "Asia/Shanghai"
+  }
+ },
+ {
+  "name": "Podivn\u00e9 v\u011bci",
+  "country": {
+   "name": "Czech Republic",
+   "code": "CZ",
+   "timezone": "Europe/Prague"
+  }
+ },
+ {
+  "name": "\u30b9\u30c8\u30ec\u30f3\u30b8\u30e3\u30fc\u30fb\u30b7\u30f3\u30b0\u30b9",
+  "country": {
+   "name": "Japan",
+   "code": "JP",
+   "timezone": "Asia/Tokyo"
+  }
+ },
+ {
+  "name": "Keisti dalykai",
+  "country": {
+   "name": "Lithuania",
+   "code": "LT",
+   "timezone": "Europe/Vilnius"
+  }
+ },
+ {
+  "name": "\u0427\u0443\u0434\u043d\u0438 \u041d\u0435\u0448\u0442\u0430",
+  "country": {
+   "name": "Macedonia, The Former Yugoslav Republic of",
+   "code": "MK",
+   "timezone": "Europe/Skopje"
+  }
+ },
+ {
+  "name": "\u0427\u0443\u0434\u043d\u0438\u0458\u0435 \u0441\u0442\u0432\u0430\u0440\u0438",
+  "country": {
+   "name": "Serbia",
+   "code": "RS",
+   "timezone": "Europe/Belgrade"
+  }
+ },
+ {
+  "name": "\u602a\u5947\u7269\u8a9e",
+  "country": {
+   "name": "Taiwan, Province of China",
+   "code": "TW",
+   "timezone": "Asia/Taipei"
+  }
+ },
+ {
+  "name": "Tuhaf \u015eeyler",
+  "country": {
+   "name": "Turkey",
+   "code": "TR",
+   "timezone": "Europe/Istanbul"
+  }
+ },
+ {
+  "name": "Montauk",
+  "country": null
+ },
+ {
+  "name": "\u05d3\u05d1\u05e8\u05d9\u05dd \u05de\u05d5\u05d6\u05e8\u05d9\u05dd",
+  "country": {
+   "name": "Israel",
+   "code": "IL",
+   "timezone": "Asia/Jerusalem"
+  }
+ },
+ {
+  "name": "K\u00fcl\u00f6n\u00f6s dolgok",
+  "country": {
+   "name": "Hungary",
+   "code": "HU",
+   "timezone": "Europe/Budapest"
+  }
+ },
+ {
+  "name": "\uae30\ubb18\ud55c \uc774\uc57c\uae30",
+  "country": {
+   "name": "Korea, Republic of",
+   "code": "KR",
+   "timezone": "Asia/Seoul"
+  }
+ },
+ {
+  "name": "\u30b9\u30c8\u30ec\u30f3\u30b8\u30e3\u30fc\u30fb\u30b7\u30f3\u30b0\u30b9 \u672a\u77e5\u306e\u4e16\u754c",
+  "country": {
+   "name": "Japan",
+   "code": "JP",
+   "timezone": "Asia/Tokyo"
+  }
+ }
+]

@@ -1,0 +1,158 @@
+[
+ {
+  "name": "\u0412\u043e \u0432\u0441\u0435 \u0442\u044f\u0436\u043a\u0438\u0435",
+  "country": {
+   "name": "Russian Federation",
+   "code": "RU",
+   "timezone": "Asia/Kamchatka"
+  }
+ },
+ {
+  "name": "Tot\u00e1l sz\u00edv\u00e1s",
+  "country": {
+   "name": "Hungary",
+   "code": "HU",
+   "timezone": "Europe/Budapest"
+  }
+ },
+ {
+  "name": "Halvale Teele",
+  "country": {
+   "name": "Estonia",
+   "code": "EE",
+   "timezone": "Europe/Tallinn"
+  }
+ },
+ {
+  "name": "Na putu prema dolje",
+  "country": {
+   "name": "Croatia",
+   "code": "HR",
+   "timezone": "Europe/Zagreb"
+  }
+ },
+ {
+  "name": "Shover shurot",
+  "country": {
+   "name": "Israel",
+   "code": "IL",
+   "timezone": "Asia/Jerusalem"
+  }
+ },
+ {
+  "name": "Bad Biari",
+  "country": {
+   "name": "Iran, Islamic Republic of",
+   "code": "IR",
+   "timezone": "Asia/Tehran"
+  }
+ },
+ {
+  "name": "Breaking Bad - Reazioni collaterali",
+  "country": {
+   "name": "Italy",
+   "code": "IT",
+   "timezone": "Europe/Rome"
+  }
+ },
+ {
+  "name": "Bureikingu baddo",
+  "country": {
+   "name": "Japan",
+   "code": "JP",
+   "timezone": "Asia/Tokyo"
+  }
+ },
+ {
+  "name": "Br\u0119stantis blogis",
+  "country": {
+   "name": "Lithuania",
+   "code": "LT",
+   "timezone": "Europe/Vilnius"
+  }
+ },
+ {
+  "name": "Ruptura Total",
+  "country": {
+   "name": "Portugal",
+   "code": "PT",
+   "timezone": "Europe/Lisbon"
+  }
+ },
+ {
+  "name": "\u010cista hemija",
+  "country": {
+   "name": "Serbia",
+   "code": "RS",
+   "timezone": "Europe/Belgrade"
+  }
+ },
+ {
+  "name": "Kriva pota",
+  "country": {
+   "name": "Slovenia",
+   "code": "SI",
+   "timezone": "Europe/Ljubljana"
+  }
+ },
+ {
+  "name": "Pern\u00edkov\u00fd tatko",
+  "country": {
+   "name": "Slovakia",
+   "code": "SK",
+   "timezone": "Europe/Bratislava"
+  }
+ },
+ {
+  "name": "\u041f\u0443\u0441\u0442\u0438\u0442\u0438\u0441\u044f \u0431\u0435\u0440\u0435\u0433\u0430",
+  "country": {
+   "name": "Ukraine",
+   "code": "UA",
+   "timezone": "Europe/Kyiv"
+  }
+ },
+ {
+  "name": "Bien Chat",
+  "country": {
+   "name": "Viet Nam",
+   "code": "VN",
+   "timezone": "Asia/Ho_Chi_Minh"
+  }
+ },
+ {
+  "name": "Pern\u00edkov\u00fd t\u00e1ta",
+  "country": {
+   "name": "Czech Republic",
+   "code": "CZ",
+   "timezone": "Europe/Prague"
+  }
+ },
+ {
+  "name": "\u05e9\u05d5\u05d1\u05e8 \u05e9\u05d5\u05e8\u05d5\u05ea",
+  "country": null
+ },
+ {
+  "name": "\ube0c\ub808\uc774\ud0b9 \ubc30\ub4dc",
+  "country": {
+   "name": "Korea, Republic of",
+   "code": "KR",
+   "timezone": "Asia/Seoul"
+  }
+ },
+ {
+  "name": "\u7edd\u547d\u6bd2\u5e08 / \u7d55\u547d\u6bd2\u5e2b",
+  "country": {
+   "name": "China",
+   "code": "CN",
+   "timezone": "Asia/Shanghai"
+  }
+ },
+ {
+  "name": "\u0625\u062e\u062a\u0644\u0627\u0644 \u0636\u0627\u0644",
+  "country": {
+   "name": "Egypt",
+   "code": "EG",
+   "timezone": "Africa/Cairo"
+  }
+ }
+]

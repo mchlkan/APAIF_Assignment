@@ -1,0 +1,435 @@
+{
+ "id": 153,
+ "url": "https://www.tvmaze.com/shows/153/utopia",
+ "name": "Utopia",
+ "type": "Reality",
+ "language": "English",
+ "genres": [],
+ "status": "Ended",
+ "runtime": 60,
+ "averageRuntime": 60,
+ "premiered": "2014-09-07",
+ "ended": "2014-11-07",
+ "officialSite": null,
+ "schedule": {
+  "time": "20:00",
+  "days": [
+   "Friday"
+  ]
+ },
+ "rating": {
+  "average": null
+ },
+ "weight": 87,
+ "network": {
+  "id": 4,
+  "name": "FOX",
+  "country": {
+   "name": "United States",
+   "code": "US",
+   "timezone": "America/New_York"
+  },
+  "officialSite": "https://www.fox.com/"
+ },
+ "webChannel": null,
+ "dvdCountry": null,
+ "externals": {
+  "tvrage": 39954,
+  "thetvdb": 282654,
+  "imdb": "tt3703500"
+ },
+ "image": {
+  "medium": "https://static.tvmaze.com/uploads/images/medium_portrait/0/2090.jpg",
+  "original": "https://static.tvmaze.com/uploads/images/original_untouched/0/2090.jpg"
+ },
+ "summary": "<p>Get ready to witness the birth of a brave new world. On the daring unscripted series <b>Utopia</b>, 15 pioneering Americans wave goodbye - for an entire year - to the lives they've known, move to a remote location and set out to create a society from scratch. They've got limited supplies, wildly diverse backgrounds and zero bathrooms.</p>",
+ "updated": 1617710428,
+ "_links": {
+  "self": {
+   "href": "https://api.tvmaze.com/shows/153"
+  },
+  "previousepisode": {
+   "href": "https://api.tvmaze.com/episodes/15845",
+   "name": "Week Nine in Utopia"
+  }
+ },
+ "_embedded": {
+  "cast": [],
+  "episodes": [
+   {
+    "id": 11214,
+    "url": "https://www.tvmaze.com/episodes/11214/utopia-1x01-series-premiere-part-one",
+    "name": "Series Premiere, Part One",
+    "season": 1,
+    "number": 1,
+    "type": "regular",
+    "airdate": "2014-09-07",
+    "airtime": "20:00",
+    "airstamp": "2014-09-08T00:00:00+00:00",
+    "runtime": 60,
+    "rating": {
+     "average": null
+    },
+    "image": {
+     "medium": "https://static.tvmaze.com/uploads/images/medium_landscape/303/758852.jpg",
+     "original": "https://static.tvmaze.com/uploads/images/original_untouched/303/758852.jpg"
+    },
+    "summary": "<p>From unscripted mastermind John de Mol, and based on the hit Dutch television series of the same name, UTOPIA asks the question: \"If you could restart the world, what would you do differently?\" This unprecedented social experiment follows 15 pioneering Americans who choose to leave their everyday lives and move to a remote location, where they come face to face with the ultimate adventure: creating their own civilization from scratch. This is not a game. There is no prize. This is UTOPIA.</p>",
+    "_links": {
+     "self": {
+      "href": "https://api.tvmaze.com/episodes/11214"
+     },
+     "show": {
+      "href": "https://api.tvmaze.com/shows/153",
+      "name": "Utopia"
+     }
+    }
+   },
+   {
+    "id": 11215,
+    "url": "https://www.tvmaze.com/episodes/11215/utopia-1x02-series-premiere-part-two",
+    "name": "Series Premiere, Part Two",
+    "season": 1,
+    "number": 2,
+    "type": "regular",
+    "airdate": "2014-09-09",
+    "airtime": "20:00",
+    "airstamp": "2014-09-10T00:00:00+00:00",
+    "runtime": 60,
+    "rating": {
+     "average": null
+    },
+    "image": {
+     "medium": "https://static.tvmaze.com/uploads/images/medium_landscape/303/758853.jpg",
+     "original": "https://static.tvmaze.com/uploads/images/original_untouched/303/758853.jpg"
+    },
+    "summary": "<p>The birth of a brave new world continues.\u00a0</p>",
+    "_links": {
+     "self": {
+      "href": "https://api.tvmaze.com/episodes/11215"
+     },
+     "show": {
+      "href": "https://api.tvmaze.com/shows/153",
+      "name": "Utopia"
+     }
+    }
+   },
+   {
+    "id": 11216,
+    "url": "https://www.tvmaze.com/episodes/11216/utopia-1x03-series-premiere-part-three",
+    "name": "Series Premiere, Part Three",
+    "season": 1,
+    "number": 3,
+    "type": "regular",
+    "airdate": "2014-09-12",
+    "airtime": "20:00",
+    "airstamp": "2014-09-13T00:00:00+00:00",
+    "runtime": 60,
+    "rating": {
+     "average": null
+    },
+    "image": {
+     "medium": "https://static.tvmaze.com/uploads/images/medium_landscape/303/758854.jpg",
+     "original": "https://static.tvmaze.com/uploads/images/original_untouched/303/758854.jpg"
+    },
+    "summary": "<p>Fifteen American pioneers head to a remote location were they have to begin their own civilization from scratch.\u00a0</p>",
+    "_links": {
+     "self": {
+      "href": "https://api.tvmaze.com/episodes/11216"
+     },
+     "show": {
+      "href": "https://api.tvmaze.com/shows/153",
+      "name": "Utopia"
+     }
+    }
+   },
+   {
+    "id": 11217,
+    "url": "https://www.tvmaze.com/episodes/11217/utopia-1x04-week-two-in-utopia-a",
+    "name": "Week Two in Utopia -A",
+    "season": 1,
+    "number": 4,
+    "type": "regular",
+    "airdate": "2014-09-16",
+    "airtime": "20:00",
+    "airstamp": "2014-09-17T00:00:00+00:00",
+    "runtime": 60,
+    "rating": {
+     "average": null
+    },
+    "image": {
+     "medium": "https://static.tvmaze.com/uploads/images/medium_landscape/303/758855.jpg",
+     "original": "https://static.tvmaze.com/uploads/images/original_untouched/303/758855.jpg"
+    },
+    "summary": "<p>Fifteen pioneering Americans continue to create a brave new world from scratch</p>",
+    "_links": {
+     "self": {
+      "href": "https://api.tvmaze.com/episodes/11217"
+     },
+     "show": {
+      "href": "https://api.tvmaze.com/shows/153",
+      "name": "Utopia"
+     }
+    }
+   },
+   {
+    "id": 11218,
+    "url": "https://www.tvmaze.com/episodes/11218/utopia-1x05-week-two-in-utopia-b",
+    "name": "Week Two in Utopia -B",
+    "season": 1,
+    "number": 5,
+    "type": "regular",
+    "airdate": "2014-09-19",
+    "airtime": "21:00",
+    "airstamp": "2014-09-20T01:00:00+00:00",
+    "runtime": 60,
+    "rating": {
+     "average": null
+    },
+    "image": {
+     "medium": "https://static.tvmaze.com/uploads/images/medium_landscape/303/758856.jpg",
+     "original": "https://static.tvmaze.com/uploads/images/original_untouched/303/758856.jpg"
+    },
+    "summary": "<p>The Americans continue to work on building their own civilization.</p>",
+    "_links": {
+     "self": {
+      "href": "https://api.tvmaze.com/episodes/11218"
+     },
+     "show": {
+      "href": "https://api.tvmaze.com/shows/153",
+      "name": "Utopia"
+     }
+    }
+   },
+   {
+    "id": 11219,
+    "url": "https://www.tvmaze.com/episodes/11219/utopia-1x06-week-three-in-utopia-a",
+    "name": "Week Three in Utopia - A",
+    "season": 1,
+    "number": 6,
+    "type": "regular",
+    "airdate": "2014-09-23",
+    "airtime": "20:00",
+    "airstamp": "2014-09-24T00:00:00+00:00",
+    "runtime": 60,
+    "rating": {
+     "average": null
+    },
+    "image": {
+     "medium": "https://static.tvmaze.com/uploads/images/medium_landscape/303/758857.jpg",
+     "original": "https://static.tvmaze.com/uploads/images/original_untouched/303/758857.jpg"
+    },
+    "summary": "<p>The birth of a brave new world continues.\u00a0</p>",
+    "_links": {
+     "self": {
+      "href": "https://api.tvmaze.com/episodes/11219"
+     },
+     "show": {
+      "href": "https://api.tvmaze.com/shows/153",
+      "name": "Utopia"
+     }
+    }
+   },
+   {
+    "id": 11220,
+    "url": "https://www.tvmaze.com/episodes/11220/utopia-1x07-week-three-in-utopia-b",
+    "name": "Week Three in Utopia - B",
+    "season": 1,
+    "number": 7,
+    "type": "regular",
+    "airdate": "2014-09-26",
+    "airtime": "20:00",
+    "airstamp": "2014-09-27T00:00:00+00:00",
+    "runtime": 60,
+    "rating": {
+     "average": null
+    },
+    "image": {
+     "medium": "https://static.tvmaze.com/uploads/images/medium_landscape/303/758858.jpg",
+     "original": "https://static.tvmaze.com/uploads/images/original_untouched/303/758858.jpg"
+    },
+    "summary": "<p>The social experiment continues as pioneering Americans attempt to create their own civilization. The birth of a brave new world enters its 3rd week.</p>",
+    "_links": {
+     "self": {
+      "href": "https://api.tvmaze.com/episodes/11220"
+     },
+     "show": {
+      "href": "https://api.tvmaze.com/shows/153",
+      "name": "Utopia"
+     }
+    }
+   },
+   {
+    "id": 11221,
+    "url": "https://www.tvmaze.com/episodes/11221/utopia-1x08-week-four-in-utopia-a",
+    "name": "Week Four in Utopia - A",
+    "season": 1,
+    "number": 8,
+    "type": "regular",
+    "airdate": "2014-09-30",
+    "airtime": "20:00",
+    "airstamp": "2014-10-01T00:00:00+00:00",
+    "runtime": 60,
+    "rating": {
+     "average": null
+    },
+    "image": {
+     "medium": "https://static.tvmaze.com/uploads/images/medium_landscape/303/758859.jpg",
+     "original": "https://static.tvmaze.com/uploads/images/original_untouched/303/758859.jpg"
+    },
+    "summary": "<p>The social experiment continues as pioneering Americans attempt to create their own civilization. The birth of a brave new world enters its 4th week.</p>",
+    "_links": {
+     "self": {
+      "href": "https://api.tvmaze.com/episodes/11221"
+     },
+     "show": {
+      "href": "https://api.tvmaze.com/shows/153",
+      "name": "Utopia"
+     }
+    }
+   },
+   {
+    "id": 11222,
+    "url": "https://www.tvmaze.com/episodes/11222/utopia-1x09-week-four-in-utopia-b",
+    "name": "Week Four in Utopia - B",
+    "season": 1,
+    "number": 9,
+    "type": "regular",
+    "airdate": "2014-10-03",
+    "airtime": "20:00",
+    "airstamp": "2014-10-04T00:00:00+00:00",
+    "runtime": 60,
+    "rating": {
+     "average": null
+    },
+    "image": {
+     "medium": "https://static.tvmaze.com/uploads/images/medium_landscape/303/758860.jpg",
+     "original": "https://static.tvmaze.com/uploads/images/original_untouched/303/758860.jpg"
+    },
+    "summary": "",
+    "_links": {
+     "self": {
+      "href": "https://api.tvmaze.com/episodes/11222"
+     },
+     "show": {
+      "href": "https://api.tvmaze.com/shows/153",
+      "name": "Utopia"
+     }
+    }
+   },
+   {
+    "id": 11224,
+    "url": "https://www.tvmaze.com/episodes/11224/utopia-1x10-week-five-in-utopia",
+    "name": "Week Five in Utopia",
+    "season": 1,
+    "number": 10,
+    "type": "regular",
+    "airdate": "2014-10-10",
+    "airtime": "20:00",
+    "airstamp": "2014-10-11T00:00:00+00:00",
+    "runtime": 60,
+    "rating": {
+     "average": null
+    },
+    "image": {
+     "medium": "https://static.tvmaze.com/uploads/images/medium_landscape/303/758861.jpg",
+     "original": "https://static.tvmaze.com/uploads/images/original_untouched/303/758861.jpg"
+    },
+    "summary": "<p>The social experiment continues as pioneering Americans attempt to create their own civilization. The birth of a brave new world enters its 4th week.</p>",
+    "_links": {
+     "self": {
+      "href": "https://api.tvmaze.com/episodes/11224"
+     },
+     "show": {
+      "href": "https://api.tvmaze.com/shows/153",
+      "name": "Utopia"
+     }
+    }
+   },
+   {
+    "id": 12771,
+    "url": "https://www.tvmaze.com/episodes/12771/utopia-1x11-week-six-in-utopia",
+    "name": "Week Six in Utopia",
+    "season": 1,
+    "number": 11,
+    "type": "regular",
+    "airdate": "2014-10-17",
+    "airtime": "20:00",
+    "airstamp": "2014-10-18T00:00:00+00:00",
+    "runtime": 60,
+    "rating": {
+     "average": null
+    },
+    "image": {
+     "medium": "https://static.tvmaze.com/uploads/images/medium_landscape/303/758862.jpg",
+     "original": "https://static.tvmaze.com/uploads/images/original_untouched/303/758862.jpg"
+    },
+    "summary": "<p>Fifteen pioneering Americans continue to create a brave new world from scratch.</p>",
+    "_links": {
+     "self": {
+      "href": "https://api.tvmaze.com/episodes/12771"
+     },
+     "show": {
+      "href": "https://api.tvmaze.com/shows/153",
+      "name": "Utopia"
+     }
+    }
+   },
+   {
+    "id": 13844,
+    "url": "https://www.tvmaze.com/episodes/13844/utopia-1x12-weeks-seven-and-eight-in-utopia",
+    "name": "Weeks Seven and Eight in Utopia",
+    "season": 1,
+    "number": 12,
+    "type": "regular",
+    "airdate": "2014-10-31",
+    "airtime": "20:00",
+    "airstamp": "2014-11-01T00:00:00+00:00",
+    "runtime": 60,
+    "rating": {
+     "average": null
+    },
+    "image": {
+     "medium": "https://static.tvmaze.com/uploads/images/medium_landscape/303/758863.jpg",
+     "original": "https://static.tvmaze.com/uploads/images/original_untouched/303/758863.jpg"
+    },
+    "summary": "<p>Fifteen pioneering Americans continue to create a brave new world from scratch.</p>",
+    "_links": {
+     "self": {
+      "href": "https://api.tvmaze.com/episodes/13844"
+     },
+     "show": {
+      "href": "https://api.tvmaze.com/shows/153",
+      "name": "Utopia"
+     }
+    }
+   },
+   {
+    "id": 15845,
+    "url": "https://www.tvmaze.com/episodes/15845/utopia-1x13-week-nine-in-utopia",
+    "name": "Week Nine in Utopia",
+    "season": 1,
+    "number": 13,
+    "type": "regular",
+    "airdate": "2014-11-07",
+    "airtime": "20:00",
+    "airstamp": "2014-11-08T01:00:00+00:00",
+    "runtime": 60,
+    "rating": {
+     "average": null
+    },
+    "image": null,
+    "summary": "<p>Fifteen pioneering Americans continue to create a brave new world from scratch.</p>",
+    "_links": {
+     "self": {
+      "href": "https://api.tvmaze.com/episodes/15845"
+     },
+     "show": {
+      "href": "https://api.tvmaze.com/shows/153",
+      "name": "Utopia"
+     }
+    }
+   }
+  ]
+ }
+}
