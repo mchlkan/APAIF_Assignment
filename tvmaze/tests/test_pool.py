@@ -1,0 +1,191 @@
+"""pool.py: pool rules, flattening, difficulty tiers, storage, snapshot and the details cache. All offline."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+import db
+import pool
+
+FIXTURES = Path(__file__).parent / "fixtures"
+SAMPLE_ROWS = json.loads((FIXTURES / "sample_pool.json").read_text(encoding="utf-8"))
+
+
+def fixture(name):
+    return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
+
+
+@pytest.fixture
+def conn():
+    return db.connect(":memory:")
+
+
+def good_show(**changes):
+    """A minimal API show that passes every pool rule; tests break one rule at a time."""
+    show = {
+        "id": 1, "name": "X", "type": "Scripted", "language": "English", "genres": ["Drama"], "status": "Ended",
+        "runtime": None, "averageRuntime": 45, "premiered": "2010-05-01", "ended": None, "rating": {"average": 8.0},
+        "weight": 90, "network": None, "webChannel": {"name": "Netflix", "country": None},
+        "image": {"medium": "m", "original": "o"}, "summary": "<p>x</p>", "url": "https://www.tvmaze.com/shows/1/x",
+    }
+    return {**show, **changes}
+
+
+# --- show_to_row -------------------------------------------------------------
+@pytest.mark.parametrize("show_id", [169, 2993, 153])
+def test_show_to_row_matches_the_sample_pool_rows(show_id):
+    """The real flattening gives the same columns and values as the stand-in used to make the fixtures."""
+    row = pool.show_to_row(fixture(f"details_{show_id}.json"))
+    expected = next(r for r in SAMPLE_ROWS if r["id"] == show_id)
+    assert list(row) == pool.COLUMNS
+    assert list(row) == list(expected)
+    ignore = {"difficulty", "updated_at"}
+    assert {k: v for k, v in row.items() if k not in ignore} == {k: v for k, v in expected.items() if k not in ignore}
+
+
+def test_streaming_show_uses_web_channel_and_average_runtime():
+    row = pool.show_to_row(good_show())
+    assert row["network"] == "Netflix"
+    assert row["country_code"] is None  # webChannel without country
+    assert row["runtime"] == 45
+    assert row["premiered_year"] == 2010
+    assert row["genres"] == '["Drama"]'
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"weight": 79}, {"weight": None}, {"image": None}, {"summary": None}, {"summary": ""},
+        {"premiered": None}, {"type": "Variety"}, {"type": "News"},
+    ],
+)
+def test_show_to_row_rejects_shows_that_break_a_rule(change):
+    assert pool.show_to_row(good_show(**change)) is None
+
+
+def test_show_to_row_accepts_the_boundary_weight():
+    assert pool.show_to_row(good_show(weight=80)) is not None
+
+
+def test_missing_rating_becomes_none():
+    assert pool.show_to_row(good_show(rating={"average": None}))["rating"] is None
+
+
+# --- difficulty --------------------------------------------------------------
+def fake_rows(n):
+    return [{"id": i, "weight": 100 - i % 20, "rating": 7.0, "language": "English", "premiered_year": 2000}
+            for i in range(n)]
+
+
+def test_difficulty_tier_sizes(monkeypatch):
+    monkeypatch.setattr(pool, "EASY_COUNT", 3)
+    monkeypatch.setattr(pool, "MEDIUM_COUNT", 5)
+    rows = pool.assign_difficulty(fake_rows(20))
+    tiers = [r["difficulty"] for r in rows]
+    assert (tiers.count("easy"), tiers.count("medium"), tiers.count("hard")) == (3, 5, 12)
+
+
+def test_higher_weight_is_never_harder(monkeypatch):
+    monkeypatch.setattr(pool, "EASY_COUNT", 3)
+    monkeypatch.setattr(pool, "MEDIUM_COUNT", 5)
+    rows = pool.assign_difficulty(fake_rows(20))
+    order = {"easy": 0, "medium": 1, "hard": 2}
+    by_weight = sorted(rows, key=lambda r: -r["weight"])
+    levels = [order[r["difficulty"]] for r in by_weight]
+    assert levels == sorted(levels)
+
+
+def test_tiebreaks_rating_english_and_recency():
+    base = {"id": 1, "weight": 90, "rating": 7.0, "language": "English", "premiered_year": 2000}
+    assert pool.difficulty_score({**base, "rating": 9.0}) > pool.difficulty_score(base)
+    assert pool.difficulty_score({**base, "language": "Korean"}) < pool.difficulty_score(base)
+    assert pool.difficulty_score({**base, "premiered_year": 2020}) > pool.difficulty_score(base)
+    assert pool.difficulty_score({**base, "rating": None}) < pool.difficulty_score(base)  # no crash on null
+
+
+def test_difficulty_is_deterministic():
+    first = [r["difficulty"] for r in pool.assign_difficulty(fake_rows(50))]
+    second = [r["difficulty"] for r in pool.assign_difficulty(list(reversed(fake_rows(50))))[::-1]]
+    assert first == second
+
+
+# --- storage -------------------------------------------------------------------
+def test_save_pool_inserts_and_then_updates(conn):
+    pool.save_pool(conn, SAMPLE_ROWS)
+    assert conn.execute("select count(*) from shows").fetchone()[0] == 60
+    changed = dict(SAMPLE_ROWS[0], name="Renamed", weight=81)
+    pool.save_pool(conn, [changed])  # same id: update, no duplicate and no error
+    assert conn.execute("select count(*) from shows").fetchone()[0] == 60
+    row = conn.execute("select name, weight, updated_at from shows where id = ?", (changed["id"],)).fetchone()
+    assert (row["name"], row["weight"]) == ("Renamed", 81)
+    assert row["updated_at"]  # stamped on save
+
+
+def test_snapshot_round_trip(conn, tmp_path):
+    pool.save_pool(conn, SAMPLE_ROWS)
+    path = tmp_path / "snap.json"
+    assert pool.write_snapshot(conn, path) == 60
+    assert "updated_at" not in path.read_text(encoding="utf-8")
+
+    other = db.connect(":memory:")
+    assert pool.load_snapshot(other, path) == 60
+    a = conn.execute("select * from shows where id = 169").fetchone()
+    b = other.execute("select * from shows where id = 169").fetchone()
+    assert {k: a[k] for k in a.keys() if k != "updated_at"} == {k: b[k] for k in b.keys() if k != "updated_at"}
+
+
+def test_ensure_pool_loads_snapshot_only_when_empty(conn, tmp_path):
+    pool.save_pool(conn, SAMPLE_ROWS)
+    path = tmp_path / "snap.json"
+    pool.write_snapshot(conn, path)
+
+    empty = db.connect(":memory:")
+    assert pool.ensure_pool(empty, path) == 60  # was empty: loaded
+    empty.execute("delete from shows where id = 169")
+    assert pool.ensure_pool(empty, path) == 59  # not empty: left alone
+
+
+def test_ensure_pool_without_snapshot_returns_zero(conn, tmp_path):
+    assert pool.ensure_pool(conn, tmp_path / "missing.json") == 0
+
+
+# --- get_details -----------------------------------------------------------------
+class FakeApi:
+    def __init__(self):
+        self.calls = []
+
+    def get_show_details(self, show_id):
+        self.calls.append(("details", show_id))
+        return fixture(f"details_{show_id}.json")
+
+    def get_akas(self, show_id):
+        self.calls.append(("akas", show_id))
+        return fixture(f"akas_{show_id}.json")
+
+
+def test_get_details_fetches_once_then_uses_the_cache(conn):
+    pool.save_pool(conn, SAMPLE_ROWS)
+    api = FakeApi()
+    details, akas = pool.get_details(conn, 169, api=api)
+    assert details["name"] == "Breaking Bad"
+    assert "cast" in details["_embedded"] and "episodes" in details["_embedded"]
+    assert akas == fixture("akas_169.json")
+    assert api.calls == [("details", 169), ("akas", 169)]
+
+    again = pool.get_details(conn, 169, api=api)  # second call: no new API calls
+    assert again == (details, akas)
+    assert len(api.calls) == 2
+    assert conn.execute("select count(*) from show_details").fetchone()[0] == 1
+
+
+def test_failed_fetch_leaves_nothing_in_the_cache(conn):
+    pool.save_pool(conn, SAMPLE_ROWS)
+
+    class Broken(FakeApi):
+        def get_akas(self, show_id):
+            raise RuntimeError("API down")
+
+    with pytest.raises(RuntimeError):
+        pool.get_details(conn, 169, api=Broken())
+    assert conn.execute("select count(*) from show_details").fetchone()[0] == 0
