@@ -170,6 +170,70 @@ Seeded by the show id, so the same show always gives the same clues (random epis
 KPI tiles (games played, average clues to solve, first-clue solves, best game score), current and best daily streak,
 a bar chart of "solved at clue k" for k = 1…10 plus unsolved, and the last 10 games. Empty state when nothing has been played.
 
+## v2: game redesign after the first playtest (2026-11-25)
+**This section replaces "The game" above where they differ.** The data side (stream A, pool, cache, schema) stays as it is.
+
+### Why
+Michael played the first build: the idea works, but it was not fun and the UI "looks like AI".
+- **Not fun:** eight filters before the first clue; clues are passive reading ("Next clue"); a wrong guess teaches you nothing; ten clues have no tension; nothing to share.
+- **Looks like AI:** it hits 7 of the "20 AI design slop indicators" (Instagram reel, charles.unemployed): small-caps eyebrow labels, interpuncts between words,
+  everything in a card, a serif display headline, dark background + orange accent, an icon on every button, a row of stat cards.
+- **Research** (similar games; we borrow genre mechanics, never a specific game's name or look):
+  image-first clues with a new image per wrong guess and 6 tries (Framed, Episodle); per-attribute feedback on every guess with
+  match / close / miss and ↑↓ arrows (Poeltl, Loldle, Spotle); a daily puzzle with a shareable result (Wordle-likes).
+  Second reel (ayoships): don't invent screens, copy proven layouts. The proven layout here is the flat, big-tile daily-puzzle style.
+- **Data check:** every TVmaze episode has its own still image (`image.medium/original`, all 62 Breaking Bad episodes), and it is already
+  in the one details call we make per show → image clues cost no extra API calls.
+
+### The new loop
+1. **Home:** title, one primary button **Play** (5 rounds, easy + medium), the **Daily** puzzle, and 4 preset chips
+   (Classics = premiered before 2000, Anime = Animation + Japanese, Crime night = genre Crime, Hard mode = hard tier).
+   All filters from v1 move behind a "Custom game" link (same filters, same live counter, same minimum pool rule).
+2. **Round:** the main element is an **episode still, zoomed in** (CSS scale ~3×, a random point of focus). Each wrong guess zooms out one step
+   (3 → 2.2 → 1.6 → 1.25 → 1) and from guess 3 on shows a different still. **6 guesses.** "Skip" counts as a guess.
+3. **Every wrong guess adds a comparison row** (guessed show vs. the hidden show), 7 columns, all from the pool (no extra API calls):
+   | Column | Match (green) | Close (yellow) | Miss |
+   |---|---|---|---|
+   | Premiered | same year | within 3 years | ↑ / ↓ arrow towards the answer |
+   | Genres | identical set | at least one in common (show the shared ones) | none |
+   | Network | same network | same country, different network | – |
+   | Country | same | – | – |
+   | Type | same (Scripted/Animation/Reality …) | – | – |
+   | Rating | within 0.2 | within 0.7 | ↑ / ↓ |
+   | Status | both running / both ended | – | – |
+   Colour is never the only signal: arrows and ✓ also show it (colour-blind safe).
+4. **Text clues** appear with later wrong guesses, under the image: after guess 2 a random episode title, after 3 two character names,
+   after 4 the redacted summary, after 5 the lead actor. (`clues.py` already builds these.)
+5. **End of round:** the answer (poster, name, year, network, TVmaze link), points, and a **copyable result line**,
+   e.g. `Clue by Clue · Daily #12  🟥🟥🟨🟩  4/6` (🟩 solved, 🟨 a wrong guess with ≥ 4 green/yellow columns, 🟥 other wrong guesses).
+   Points: solved on guess k → `7 − k` (6 … 1), not solved → 0. In `rounds`, `clues_used` now stores guesses used (documented, no schema change).
+6. **Daily:** same rules, 1 round, number = days since 2026-12-01 + 1. **Stats:** guess distribution 1–6 + X instead of clue 1–10.
+
+### Design rules
+Keep the colours (`#14121F` background, `#F4EFE6` text, `#FF8A3D` accent), but use them more sparingly: accent only for the one primary action and the correct state.
+Avoid all 20 slop indicators, in particular: no eyebrow labels, no interpuncts, no cards around everything, no serif/italic display font,
+no icons on every button, no stat-card rows, no pills above headings, no gradients/glows, no fade-in on scroll, no invented numbers.
+One plain font (system UI stack). Flat, high contrast, big tiles. Works at 375 px wide (phone) and centred at ~560 px on desktop.
+
+UX laws (Michael's list): **Hick** one primary action per screen; **Jakob** the guess box behaves like a normal search with autocomplete
+(arrows + Enter); **Miller** 7 comparison columns, no more; **Fitts** guess box and buttons ≥ 48 px high, full width on phone;
+**Postel** guess matching ignores case, accents, a leading "The/A/An", punctuation, and tolerates small typos;
+**Doherty** respond in < 400 ms: prefetch the next round's details while the current round is played, preload images.
+
+Motion (Disney's principles in UI terms): **staging** one thing moves at a time (the new row, or the image); **snappy** ≤ 300 ms per animation;
+**slow in / slow out** easing, never linear; **exaggerated feedback** on a wrong guess the input shakes (≈ 200 ms), the new row's tiles
+flip in one after another (≈ 60 ms stagger, follow-through overshoot); on a correct guess the image zooms out fully and the answer pops
+(squash & stretch, slight overshoot); **frequency of use** typing, focus and hover do not animate; respect `prefers-reduced-motion`.
+
+### Build
+- The board (image, guess box with autocomplete, comparison rows, text clues, animations) is **one custom Streamlit component** (CCv2,
+  `st.components.v2`; see the `developing-with-streamlit` skill) with its HTML/CSS/JS in `tvmaze/board/`. Plain Streamlit widgets re-render on every
+  click and cannot animate like this. Python stays the source of truth: the component sends the chosen show id, Python checks it,
+  computes the comparison and passes the rows back; the component animates only what is new.
+- Pure logic stays in Python and is tested: `compare(guess_row, answer_row) -> list[Cell]`, `normalize_title()` / fuzzy matching,
+  `result_line()`, points, still selection (`pick_stills(details, seed)`).
+- Remove the fixture fallback in `app.py` (stream A's `pool.py` is now merged into the branch).
+
 ---
 
 ## Folder layout and file ownership
@@ -187,6 +251,7 @@ tvmaze/
   game.py                 filters, pool counts, drawing rounds, scoring, daily pick, guess labels (stream B)
   history.py              save/read games and rounds, stats, streaks (stream B)
   app.py                  Streamlit app: Play / Daily / Stats (stream B)
+  board/                  v2: HTML/CSS/JS of the game-board component (stream B)
   .streamlit/config.toml  theme (stream B)
   pytest.ini              pythonpath = .
   data/pool_snapshot.json committed pool snapshot (stream A)
