@@ -1,4 +1,4 @@
-# Clue by Clue: a dark "TV at night" look with one warm accent colour.
+# Clue by Clue: dark background, warm accent for the one primary action, one plain system font.
 [theme]
 base = "dark"
 primaryColor = "#FF8A3D"
@@ -6,11 +6,8 @@ backgroundColor = "#14121F"
 secondaryBackgroundColor = "#1F1B2E"
 textColor = "#F4EFE6"
 borderColor = "#3A3452"
-baseRadius = "12px"
-font = "'Inter':https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
-headingFont = "'Fraunces':https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&display=swap"
-headingFontWeights = [700, 600, 600, 600, 600, 600]
-chartCategoricalColors = ["#FF8A3D", "#7C6FF0", "#3DC9B0", "#F2C94C"]
+baseRadius = "8px"
+font = "sans-serif"
 
 [client]
 toolbarMode = "minimal"
