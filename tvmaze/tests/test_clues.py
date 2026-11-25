@@ -58,6 +58,15 @@ def test_build_clues_is_deterministic():
     assert build_clues(*load(169)) == build_clues(*load(169))
 
 
+def test_dataframe_row_with_nan_behaves_like_null():
+    # pandas turns SQL NULL into NaN; the clue builder must treat it as "missing", not as a value.
+    nan = float("nan")
+    row = dict(POOL[153], rating=nan, image_medium=nan, runtime=nan, country_code=nan)
+    result = {c.kind: c for c in build_clues(row, load(153)[1], [])}
+    assert "rating" not in result and "poster" not in result
+    assert "nan" not in result["size"].text and ".0" not in result["size"].text
+
+
 def test_show_with_almost_no_data_gives_few_clues():
     row = dict(POOL[169], image_medium=None, summary=None, rating=None, network=None, country_code=None, genres="[]")
     result = build_clues(row, {"_embedded": {}}, [])

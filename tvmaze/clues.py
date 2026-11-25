@@ -152,7 +152,7 @@ def _size_clue(row: dict, details: dict) -> Clue | None:
     text = f"{seasons} season{'s' if seasons != 1 else ''} · {len(episodes)} episode{'s' if len(episodes) != 1 else ''}"
     minutes = row.get("runtime") or details.get("averageRuntime") or details.get("runtime")
     if minutes:
-        text += f" · about {minutes} min each"
+        text += f" · about {int(minutes)} min each"
     return Clue("size", "Size", text)
 
 
@@ -230,7 +230,9 @@ def build_clues(show_row, details: dict, akas: list[dict]) -> list[Clue]:
     show_row: a row of the `shows` table (dict or sqlite3.Row); details: /shows/:id with cast + episodes
     embedded; akas: /shows/:id/akas as returned by the API.
     """
-    row = dict(show_row)
+    # A row taken from a pandas DataFrame has NaN where the database has NULL, and NaN is truthy.
+    # Turn it back into None so every "if value" check below works.
+    row = {k: (None if isinstance(v, float) and v != v else v) for k, v in dict(show_row).items()}
     targets = redaction_targets(row["name"], [a["name"] for a in akas or [] if a.get("name")])
     clues = [
         _genres_clue(row),
