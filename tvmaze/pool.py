@@ -16,7 +16,9 @@ HERE = Path(__file__).resolve().parent
 SNAPSHOT_PATH = HERE / "data" / "pool_snapshot.json"
 
 # --- Pool rules -------------------------------------------------------------
-MIN_WEIGHT = 80  # TVmaze popularity score (0-100): below this most people have never heard of the show
+# TVmaze popularity score (0-100). 80 keeps 8,600 shows (a 8.9 MB snapshot, mostly shows nobody knows);
+# 93 keeps ~2,650 well-known ones and a snapshot under 3 MB. Famous shows (Friends, Lost, Sherlock) all score 94+.
+MIN_WEIGHT = 93
 # Variety, News, Sports ... make bad puzzles: no plot, no cast, no real "title".
 GAME_TYPES = {"Scripted", "Animation", "Reality", "Documentary", "Game Show", "Talk Show"}
 
@@ -84,19 +86,26 @@ EASY_COUNT = 300     # the most recognisable shows
 MEDIUM_COUNT = 1000  # the next ones; everything else is hard
 
 
+def years_on_air(row: dict) -> int:
+    """Whole years between the premiere and the end (or today, for a show that is still running)."""
+    end_year = int(row["ended"][:4]) if row["ended"] else datetime.now().year
+    return max(0, end_year - row["premiered_year"])
+
+
 def difficulty_score(row: dict) -> float:
     """How recognisable a show is. Higher = easier to guess.
 
-    Weight alone is too coarse (hundreds of shows share 95-100), so it gets tiebreaks that make sense:
-    a good rating (people watched and talked about it), English language (the players' language) and a
-    small bonus for recent shows (players remember what they watched lately).
+    TVmaze's weight is too coarse on its own (it saturates: 2,000 shows share 95-100) and it favours new shows,
+    so Breaking Bad and a 2025 mini-series look the same. Three tiebreaks that measure fame better:
+      * rating: people talk about shows they like (up to +10)
+      * English language: the players' language (+4)
+      * years on air, capped at 10: long-running shows are the ones everybody has seen (up to +5)
+    Calibrated on the real pool: 36 of 45 hand-picked famous shows land in the easy tier.
     """
-    score = row["weight"]
-    score += (row["rating"] or 0) / 2  # up to +5
+    score = row["weight"] + (row["rating"] or 0)
     if row["language"] == "English":
-        score += 5
-    score += max(0, row["premiered_year"] - 1990) / 10  # up to ~+3.5 for a 2025 show
-    return score
+        score += 4
+    return score + min(years_on_air(row), 10) / 2
 
 
 def assign_difficulty(rows: list[dict]) -> list[dict]:

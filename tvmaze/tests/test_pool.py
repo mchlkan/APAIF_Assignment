@@ -26,7 +26,7 @@ def good_show(**changes):
     show = {
         "id": 1, "name": "X", "type": "Scripted", "language": "English", "genres": ["Drama"], "status": "Ended",
         "runtime": None, "averageRuntime": 45, "premiered": "2010-05-01", "ended": None, "rating": {"average": 8.0},
-        "weight": 90, "network": None, "webChannel": {"name": "Netflix", "country": None},
+        "weight": 95, "network": None, "webChannel": {"name": "Netflix", "country": None},
         "image": {"medium": "m", "original": "o"}, "summary": "<p>x</p>", "url": "https://www.tvmaze.com/shows/1/x",
     }
     return {**show, **changes}
@@ -34,8 +34,9 @@ def good_show(**changes):
 
 # --- show_to_row -------------------------------------------------------------
 @pytest.mark.parametrize("show_id", [169, 2993, 153])
-def test_show_to_row_matches_the_sample_pool_rows(show_id):
+def test_show_to_row_matches_the_sample_pool_rows(show_id, monkeypatch):
     """The real flattening gives the same columns and values as the stand-in used to make the fixtures."""
+    monkeypatch.setattr(pool, "MIN_WEIGHT", 80)  # the fixtures were picked with the first rule (Utopia has weight 87)
     row = pool.show_to_row(fixture(f"details_{show_id}.json"))
     expected = next(r for r in SAMPLE_ROWS if r["id"] == show_id)
     assert list(row) == pool.COLUMNS
@@ -56,7 +57,7 @@ def test_streaming_show_uses_web_channel_and_average_runtime():
 @pytest.mark.parametrize(
     "change",
     [
-        {"weight": 79}, {"weight": None}, {"image": None}, {"summary": None}, {"summary": ""},
+        {"weight": pool.MIN_WEIGHT - 1}, {"weight": None}, {"image": None}, {"summary": None}, {"summary": ""},
         {"premiered": None}, {"type": "Variety"}, {"type": "News"},
     ],
 )
@@ -65,7 +66,7 @@ def test_show_to_row_rejects_shows_that_break_a_rule(change):
 
 
 def test_show_to_row_accepts_the_boundary_weight():
-    assert pool.show_to_row(good_show(weight=80)) is not None
+    assert pool.show_to_row(good_show(weight=pool.MIN_WEIGHT)) is not None
 
 
 def test_missing_rating_becomes_none():
@@ -74,8 +75,8 @@ def test_missing_rating_becomes_none():
 
 # --- difficulty --------------------------------------------------------------
 def fake_rows(n):
-    return [{"id": i, "weight": 100 - i % 20, "rating": 7.0, "language": "English", "premiered_year": 2000}
-            for i in range(n)]
+    return [{"id": i, "weight": 100 - i % 20, "rating": 7.0, "language": "English", "premiered_year": 2000,
+             "ended": "2005-01-01"} for i in range(n)]
 
 
 def test_difficulty_tier_sizes(monkeypatch):
@@ -96,12 +97,18 @@ def test_higher_weight_is_never_harder(monkeypatch):
     assert levels == sorted(levels)
 
 
-def test_tiebreaks_rating_english_and_recency():
-    base = {"id": 1, "weight": 90, "rating": 7.0, "language": "English", "premiered_year": 2000}
+def test_tiebreaks_rating_english_and_years_on_air():
+    base = {"id": 1, "weight": 90, "rating": 7.0, "language": "English", "premiered_year": 2000, "ended": "2002-05-01"}
     assert pool.difficulty_score({**base, "rating": 9.0}) > pool.difficulty_score(base)
     assert pool.difficulty_score({**base, "language": "Korean"}) < pool.difficulty_score(base)
-    assert pool.difficulty_score({**base, "premiered_year": 2020}) > pool.difficulty_score(base)
+    assert pool.difficulty_score({**base, "ended": "2009-05-01"}) > pool.difficulty_score(base)
     assert pool.difficulty_score({**base, "rating": None}) < pool.difficulty_score(base)  # no crash on null
+    assert pool.difficulty_score({**base, "ended": "2040-01-01"}) == pool.difficulty_score({**base, "ended": "2020-01-01"})  # capped
+
+
+def test_running_show_counts_years_up_to_today():
+    row = {"premiered_year": 2000, "ended": None}
+    assert pool.years_on_air(row) >= 26
 
 
 def test_difficulty_is_deterministic():
@@ -189,3 +196,35 @@ def test_failed_fetch_leaves_nothing_in_the_cache(conn):
     with pytest.raises(RuntimeError):
         pool.get_details(conn, 169, api=Broken())
     assert conn.execute("select count(*) from show_details").fetchone()[0] == 0
+
+
+# --- build_pool.build --------------------------------------------------------------
+class FakePagesApi:
+    """Two pages of shows, then 404 (None), like the real /shows pagination."""
+
+    def __init__(self):
+        self.pages = [
+            [good_show(id=1), good_show(id=2, weight=10)],  # id 2 is too unpopular
+            [good_show(id=3, type="Sports")],               # wrong type
+        ]
+
+    def get_shows_page(self, page):
+        return self.pages[page] if page < len(self.pages) else None
+
+
+def test_build_stops_at_404_and_keeps_only_good_shows(conn):
+    import build_pool
+
+    rows = build_pool.build(conn, FakePagesApi(), log=lambda message: None)
+    assert [r["id"] for r in rows] == [1]
+    assert conn.execute("select id, difficulty from shows").fetchall()[0]["difficulty"] == "easy"
+    assert "easy" in build_pool.summary(rows)
+
+
+def test_build_respects_max_pages(conn):
+    import build_pool
+
+    api = FakePagesApi()
+    api.pages[1] = [good_show(id=3)]
+    rows = build_pool.build(conn, api, max_pages=1, log=lambda message: None)
+    assert [r["id"] for r in rows] == [1]
