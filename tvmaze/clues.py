@@ -250,6 +250,43 @@ def build_clues(show_row, details: dict, akas: list[dict]) -> list[Clue]:
 
 
 # ----------------------------------------------------------------------------------------------
+# v2: episode stills and the four text clues of the board
+# ----------------------------------------------------------------------------------------------
+
+STILL_COUNT = 4  # the board shows up to 4 different stills in one round
+MIN_STILLS = 1  # a show needs at least one episode image to be playable
+MIN_TEXT_CLUES = 2  # ... and at least two of the four text clues
+TEXT_CLUE_KINDS = ("episode", "characters", "summary", "actor")  # the order they appear in
+
+
+@dataclass(frozen=True)
+class Still:
+    """An episode image and the point it is zoomed in on (percent from the left / top)."""
+
+    url: str
+    x: int
+    y: int
+
+
+def pick_stills(details: dict, seed: int, count: int = STILL_COUNT) -> list[Still]:
+    """Up to `count` different episode stills, with a random focus point each. Same seed, same result.
+
+    Every TVmaze episode has its own image (1920x1080 in `original`), embedded in the details we fetch anyway.
+    """
+    episodes = [e for e in _regular_episodes(details) if ((e.get("image") or {}).get("original"))]
+    rng = random.Random(seed)
+    picked = rng.sample(episodes, min(count, len(episodes)))
+    # The focus stays away from the edges (25..75 %), so a 3x zoom always shows part of the picture's middle.
+    return [Still(e["image"]["original"], rng.randint(25, 75), rng.randint(25, 75)) for e in picked]
+
+
+def text_clues(show_row, details: dict, akas: list[dict]) -> list[Clue]:
+    """The clues that are words: an episode title, two characters, the redacted summary, the lead actor (in that order)."""
+    by_kind = {c.kind: c for c in build_clues(show_row, details, akas)}
+    return [by_kind[kind] for kind in TEXT_CLUE_KINDS if kind in by_kind]
+
+
+# ----------------------------------------------------------------------------------------------
 # Poster
 # ----------------------------------------------------------------------------------------------
 

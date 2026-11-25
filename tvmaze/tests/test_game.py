@@ -57,14 +57,15 @@ def test_runtime_filter(df):
     assert len(short) + len(long) <= len(df)  # shows without a runtime match neither
 
 
-def test_difficulty_filter_is_case_insensitive_on_the_label(df):
-    assert len(game.filter_pool(df, Filters(difficulty="Easy"))) == 20
-    assert len(game.filter_pool(df, Filters(difficulty="Hard"))) == 20
+def test_difficulty_filter_takes_several_tiers(df):
+    assert len(game.filter_pool(df, Filters(difficulty=("easy",)))) == 20
+    assert len(game.filter_pool(df, Filters(difficulty=("hard",)))) == 20
+    assert len(game.filter_pool(df, Filters(difficulty=("easy", "medium")))) == 40
 
 
 def test_filters_combine_with_and(df):
-    both = game.pool_count(df, Filters(difficulty="Easy", status="Ended"))
-    assert both <= game.pool_count(df, Filters(difficulty="Easy"))
+    both = game.pool_count(df, Filters(difficulty=("easy",), status="Ended"))
+    assert both <= game.pool_count(df, Filters(difficulty=("easy",)))
     assert both <= game.pool_count(df, Filters(status="Ended"))
 
 
@@ -74,7 +75,7 @@ def test_filters_round_trip_to_json():
 
 
 def test_most_restrictive_filter(df):
-    f = Filters(difficulty="Easy", status="Ended", countries=("JP",))
+    f = Filters(difficulty=("easy",), status="Ended", countries=("JP",))
     # Removing the country filter adds the most shows (only 3 are Japanese).
     assert game.most_restrictive_filter(df, f) == "Country"
 
@@ -112,9 +113,9 @@ def test_draw_never_returns_more_than_the_pool(df):
 
 # --- scoring ---------------------------------------------------------------------------------
 
-@pytest.mark.parametrize("clues, solved, expected", [(1, True, 10), (2, True, 9), (10, True, 1), (5, False, 0)])
-def test_points(clues, solved, expected):
-    assert game.points(clues, solved) == expected
+@pytest.mark.parametrize("guesses, solved, expected", [(1, True, 6), (2, True, 5), (6, True, 1), (6, False, 0)])
+def test_points(guesses, solved, expected):
+    assert game.points(guesses, solved) == expected
 
 
 # --- daily -----------------------------------------------------------------------------------
@@ -149,3 +150,168 @@ def test_guess_labels_are_unique_even_for_duplicates(df):
     labels = game.guess_labels(__import__("pandas").concat([df, twin]))
     assert len(set(labels.values())) == len(labels)
     assert labels[99999] != labels[169]
+
+
+# --- v2: comparing a guess with the hidden show -----------------------------------------------
+
+def row(df, show_id):
+    return df[df["id"] == show_id].iloc[0]
+
+
+def cells(df, guess_id, answer_id):
+    return {c.column: c for c in game.compare(row(df, guess_id), row(df, answer_id))}
+
+
+def test_compare_has_seven_columns_in_order(df):
+    result = game.compare(row(df, 2993), row(df, 169))
+    assert [c.column for c in result] == ["Premiered", "Genres", "Network", "Country", "Type", "Rating", "Status"]
+
+
+def test_compare_a_show_with_itself_is_all_green(df):
+    assert {c.state for c in game.compare(row(df, 169), row(df, 169))} == {"match"}
+
+
+def test_premiered_arrow_points_towards_the_answer(df):
+    later = cells(df, 169, 2993)["Premiered"]  # guess 2008, answer 2016: answer is later
+    earlier = cells(df, 2993, 169)["Premiered"]
+    assert (later.symbol, earlier.symbol) == ("⇈", "⇊")  # 8 years apart = far = double arrow
+    assert later.state == earlier.state == "miss"
+
+
+def test_premiered_within_three_years_is_close(df):
+    answer = dict(row(df, 169), premiered_year=2010)
+    guess = dict(row(df, 169), premiered_year=2008)
+    cell = game.compare(guess, answer)[0]
+    assert (cell.state, cell.symbol, cell.text) == ("close", "↑", "2008")
+    assert game.compare(dict(guess, premiered_year=2010), answer)[0].state == "match"
+
+
+def test_genres_close_shows_only_the_shared_ones(df):
+    answer = dict(row(df, 169), genres='["Drama", "Crime", "Thriller"]')
+    guess = dict(row(df, 169), genres='["Comedy", "Crime"]', genre_list=["Comedy", "Crime"])
+    answer["genre_list"] = ["Drama", "Crime", "Thriller"]
+    cell = {c.column: c for c in game.compare(guess, answer)}["Genres"]
+    assert (cell.state, cell.text) == ("close", "Crime")
+
+
+def test_genres_work_on_a_raw_database_row_too(df):
+    raw = {k: v for k, v in row(df, 169).to_dict().items() if k != "genre_list"}
+    assert game.compare(raw, raw)[1].state == "match"
+
+
+def test_network_same_country_is_close(df):
+    answer = dict(row(df, 169), network="AMC", country_code="US")
+    guess = dict(row(df, 169), network="HBO", country_code="US")
+    by = {c.column: c for c in game.compare(guess, answer)}
+    assert by["Network"].state == "close" and by["Country"].state == "match"
+    assert {c.column: c for c in game.compare(dict(guess, country_code="GB"), answer)}["Network"].state == "miss"
+
+
+def test_rating_bands(df):
+    answer = dict(row(df, 169), rating=8.0)
+
+    def rating_cell(value):
+        return {c.column: c for c in game.compare(dict(answer, rating=value), answer)}["Rating"]
+
+    assert rating_cell(8.1).state == "match"
+    assert (rating_cell(7.5).state, rating_cell(7.5).symbol) == ("close", "↑")
+    assert (rating_cell(9.0).state, rating_cell(9.0).symbol) == ("miss", "⇊")
+
+
+def test_missing_values_never_crash_or_match(df):
+    nan = float("nan")
+    guess = dict(row(df, 169), rating=nan, network=None, country_code=nan, status=None)
+    by = {c.column: c for c in game.compare(guess, row(df, 169))}
+    assert by["Rating"].text == "–" and by["Rating"].state == "miss"
+    assert by["Network"].text == "–" and by["Country"].text == "–" and by["Status"].state == "miss"
+
+
+def test_every_cell_has_a_symbol_so_colour_is_never_the_only_signal(df):
+    for cell in game.compare(row(df, 2993), row(df, 169)):
+        assert cell.symbol and cell.note
+
+
+def test_closeness_counts_green_and_yellow(df):
+    assert game.closeness(game.compare(row(df, 169), row(df, 169))) == 7
+
+
+# --- v2: guess matching (Postel) ---------------------------------------------------------------
+
+@pytest.mark.parametrize("text, expected", [
+    ("The Walking Dead", "walking dead"),
+    ("  the   OFFICE ", "office"),
+    ("A Discovery of Witches", "discovery of witches"),
+    ("Pokémon", "pokemon"),
+    ("Law & Order: SVU", "law and order svu"),
+    ("M*A*S*H", "m a s h"),
+    ("The", "the"),  # nothing left after the article: keep the word
+])
+def test_normalize_title(text, expected):
+    assert game.normalize_title(text) == expected
+
+
+def test_resolve_guess_ignores_case_accents_and_article(df):
+    index = game.title_index(df)
+    assert game.resolve_guess("the breaking bad", index) == 169
+    assert game.resolve_guess("BREAKING   BAD!", index) == 169
+
+
+def test_resolve_guess_tolerates_a_small_typo(df):
+    index = game.title_index(df)
+    assert game.resolve_guess("braking bad", index) == 169
+    assert game.resolve_guess("stranger thngs", index) == 2993
+
+
+def test_resolve_guess_rejects_nonsense_and_empty_text(df):
+    index = game.title_index(df)
+    assert game.resolve_guess("zzzzzzzz", index) is None
+    assert game.resolve_guess("   ", index) is None
+    assert game.resolve_guess("the", index) is None
+
+
+def test_resolve_guess_prefers_the_better_known_show_on_a_tie():
+    index = [(1, "office"), (2, "office")]  # same title, the first one is more popular
+    assert game.resolve_guess("The Office", index) == 1
+
+
+def test_guess_options_are_ids_with_labels_most_popular_first(df):
+    options = game.guess_options(df, game.guess_labels(df))
+    assert len(options) == len(df) and options[0][0] in set(df["id"])
+    weights = [row(df, i).weight for i, _ in options]
+    assert weights == sorted(weights, reverse=True)
+
+
+# --- v2: result line, daily number, presets ------------------------------------------------------
+
+def test_result_line_matches_the_plan_example():
+    assert game.result_line([0, 5, 1], True, daily_no=12) == "Clue by Clue · Daily #12  🟥🟨🟥🟩  4/6"
+
+
+def test_result_line_for_a_lost_round_and_a_custom_game():
+    assert game.result_line([1] * 6, False) == "Clue by Clue  🟥🟥🟥🟥🟥🟥  X/6"
+    assert game.result_line([], True) == "Clue by Clue  🟩  1/6"
+
+
+def test_a_wrong_guess_with_four_close_tiles_is_yellow():
+    assert game.result_line([3, 4], False) == "Clue by Clue  🟥🟨  X/6"
+
+
+def test_daily_number_counts_from_the_first_of_december():
+    assert game.daily_number(date(2026, 12, 1)) == 1
+    assert game.daily_number(date(2026, 12, 12)) == 12
+    assert game.daily_number(date(2026, 11, 25)) == 1  # before the launch: never zero or negative
+
+
+def test_each_preset_is_a_valid_filter_for_the_real_pool_columns(df):
+    assert set(game.PRESETS) == {"Classics", "Anime", "Crime night", "Hard mode"}
+    for name, filters in game.PRESETS.items():
+        game.filter_pool(df, filters)  # must not raise
+    assert game.pool_count(df, game.PRESETS["Hard mode"]) == 20
+    assert game.pool_count(df, game.DEFAULT_FILTERS) == 40
+
+
+def test_zoom_gets_wider_and_stills_never_go_backwards():
+    assert list(game.ZOOM_BY_WRONG) == sorted(game.ZOOM_BY_WRONG, reverse=True)
+    assert game.ZOOM_BY_WRONG[0] == 3.0 and game.ZOOM_BY_WRONG[-1] == 1.0
+    assert list(game.STILL_BY_WRONG) == sorted(game.STILL_BY_WRONG)
+    assert len(game.ZOOM_BY_WRONG) == len(game.STILL_BY_WRONG) == game.MAX_GUESSES

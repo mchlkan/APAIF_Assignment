@@ -1,11 +1,14 @@
 """history.py: save finished games and rounds, and read them back for the stats page and the daily streak.
 
 Only games with a finished_at timestamp count anywhere: a game the player walked away from is ignored.
+
+v2 note: the column `rounds.clues_used` now stores the number of guesses used (1..6). The schema is unchanged,
+only the meaning moved from "clues visible" to "guesses made".
 """
 
 from datetime import date, datetime, timedelta
 
-from clues import MAX_CLUES
+from game import MAX_GUESSES
 
 
 def _now() -> str:
@@ -22,12 +25,12 @@ def start_game(conn, mode: str, rounds_planned: int, filters_json: str | None = 
     return cursor.lastrowid
 
 
-def save_round(conn, game_id: int, round_no: int, show_id: int, clues_used: int, solved: bool,
+def save_round(conn, game_id: int, round_no: int, show_id: int, guesses_used: int, solved: bool,
                wrong_guesses: int, points: int) -> None:
     conn.execute(
         "insert into rounds (game_id, round_no, show_id, clues_used, solved, wrong_guesses, points) "
         "values (?, ?, ?, ?, ?, ?, ?)",
-        (game_id, round_no, show_id, clues_used, int(solved), wrong_guesses, points),
+        (game_id, round_no, show_id, guesses_used, int(solved), wrong_guesses, points),
     )
     conn.commit()
 
@@ -43,7 +46,7 @@ def finish_game(conn, game_id: int) -> int:
 def daily_game(conn, day: date):
     """The finished daily game of that day with its round (one row), or None if it was not played yet."""
     return conn.execute(
-        "select g.id, g.score, r.show_id, r.clues_used, r.solved, r.wrong_guesses, r.points "
+        "select g.id, g.score, r.show_id, r.clues_used as guesses_used, r.solved, r.wrong_guesses, r.points "
         "from games g join rounds r on r.game_id = g.id "
         "where g.mode = 'daily' and g.daily_date = ? and g.finished_at is not null",
         (day.isoformat(),),
@@ -62,10 +65,10 @@ def stats(conn) -> dict:
     rounds = conn.execute(
         "select r.clues_used, r.solved from rounds r join games g on g.id = r.game_id where g.finished_at is not null"
     ).fetchall()
-    solved_clues = [r["clues_used"] for r in rounds if r["solved"]]
+    solved_guesses = [r["clues_used"] for r in rounds if r["solved"]]
 
-    # How many rounds were solved with exactly k clues (k = 1..10), plus the rounds nobody solved.
-    solved_at = {k: solved_clues.count(k) for k in range(1, MAX_CLUES + 1)}
+    # How many rounds were solved on exactly guess k (k = 1..6), plus the rounds nobody solved.
+    solved_at = {k: solved_guesses.count(k) for k in range(1, MAX_GUESSES + 1)}
     best = conn.execute("select max(score) from games where finished_at is not null").fetchone()[0]
     last_games = conn.execute(
         "select finished_at, mode, rounds_planned, score from games where finished_at is not null "
@@ -75,12 +78,12 @@ def stats(conn) -> dict:
     return {
         "games_played": games_played,
         "rounds_played": len(rounds),
-        "rounds_solved": len(solved_clues),
-        "avg_clues_to_solve": sum(solved_clues) / len(solved_clues) if solved_clues else 0.0,
-        "first_clue_solves": solved_clues.count(1),
+        "rounds_solved": len(solved_guesses),
+        "avg_guesses_to_solve": sum(solved_guesses) / len(solved_guesses) if solved_guesses else 0.0,
+        "first_guess_solves": solved_guesses.count(1),
         "best_score": best or 0,
         "solved_at": solved_at,
-        "unsolved": len(rounds) - len(solved_clues),
+        "unsolved": len(rounds) - len(solved_guesses),
         "last_games": [dict(g) for g in last_games],
     }
 

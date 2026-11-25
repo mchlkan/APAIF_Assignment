@@ -173,3 +173,35 @@ def test_blurred_poster_downloads_then_blurs(monkeypatch):
     image = Image.new("RGB", (20, 20), "red")
     monkeypatch.setattr(clues, "download_image", lambda url: image)
     assert clues.blurred_poster("http://x/y.jpg", 0).size == (20, 20)
+
+
+# --- v2: stills and text clues ------------------------------------------------------------------
+
+def test_pick_stills_returns_distinct_original_images_with_focus_points():
+    details = load(169)[1]
+    stills = clues.pick_stills(details, seed=169)
+    assert len(stills) == clues.STILL_COUNT and len({s.url for s in stills}) == len(stills)
+    assert all("original" in s.url and 25 <= s.x <= 75 and 25 <= s.y <= 75 for s in stills)
+
+
+def test_pick_stills_is_seeded():
+    details = load(169)[1]
+    assert clues.pick_stills(details, 169) == clues.pick_stills(details, 169)
+    assert clues.pick_stills(details, 169) != clues.pick_stills(details, 170)
+
+
+def test_pick_stills_skips_episodes_without_an_image_and_handles_none():
+    details = {"_embedded": {"episodes": [
+        {"name": "A", "image": None}, {"name": "B"},
+        {"name": "C", "image": {"medium": "m", "original": "http://x/c.jpg"}},
+    ]}}
+    assert [s.url for s in clues.pick_stills(details, 1)] == ["http://x/c.jpg"]
+    assert clues.pick_stills({"_embedded": {}}, 1) == []
+
+
+def test_text_clues_come_in_the_board_order():
+    assert [c.kind for c in clues.text_clues(*load(169))] == ["episode", "characters", "summary", "actor"]
+
+
+def test_text_clues_skip_what_the_data_lacks():
+    assert [c.kind for c in clues.text_clues(*load(153))] == ["episode", "summary"]  # no cast
