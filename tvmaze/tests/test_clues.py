@@ -1,13 +1,12 @@
-"""clues.py: clue building on the three fixture shows, redaction, and the poster blur (no network)."""
+"""clues.py: text clues on the three fixture shows, redaction, and the episode stills (no network)."""
 
 import json
 from pathlib import Path
 
 import pytest
-from PIL import Image
 
 import clues
-from clues import BLOCK, Clue, build_clues, redact
+from clues import BLOCK, redact, text_clues
 
 FIXTURES = Path(__file__).parent / "fixtures"
 POOL = {row["id"]: row for row in json.loads((FIXTURES / "sample_pool.json").read_text(encoding="utf-8"))}
@@ -20,73 +19,55 @@ def load(show_id):
 
 
 def kinds(show_id):
-    return [c.kind for c in build_clues(*load(show_id))]
+    return [c.kind for c in text_clues(*load(show_id))]
 
 
-# --- build_clues on the fixtures -------------------------------------------------------------
+# --- text_clues on the fixtures --------------------------------------------------------------
 
-def test_breaking_bad_has_all_ten_clues_in_order():
-    assert kinds(169) == [
-        "genres", "premiere", "network", "size", "rating", "episode", "poster", "characters", "summary", "actor",
-    ]
+def test_breaking_bad_has_all_four_text_clues_in_order():
+    assert kinds(169) == ["episode", "characters", "summary", "actor"]
 
 
 def test_breaking_bad_clue_texts():
-    by_kind = {c.kind: c for c in build_clues(*load(169))}
-    assert by_kind["genres"].text == "Drama · Crime · Thriller"
-    assert by_kind["premiere"].text == "Premiered in 2008 · ended in 2019"
-    assert "🇺🇸 US · AMC" == by_kind["network"].text
-    assert by_kind["size"].text.startswith("5 seasons · 62 episodes · about 60 min")
-    assert by_kind["rating"].text == "TVmaze rating 9.2 / 10"
+    by_kind = {c.kind: c for c in text_clues(*load(169))}
     assert by_kind["actor"].text == "Bryan Cranston"
-    assert by_kind["poster"].image_url == POOL[169]["image_medium"]
     assert "Walter White" in by_kind["characters"].text
+    assert by_kind["episode"].text.startswith("“") and "season" in by_kind["episode"].text
 
 
-def test_streaming_show_without_country():
-    by_kind = {c.kind: c for c in build_clues(*load(2993))}
-    assert by_kind["network"].text == "Netflix (streaming)"  # no flag, no country code
+def test_show_without_cast_skips_characters_and_actor():
+    assert kinds(153) == ["episode", "summary"]  # Utopia in the fixtures has no cast
 
 
-def test_show_without_cast_and_rating_skips_those_clues():
-    result = kinds(153)  # Utopia
-    assert "rating" not in result and "characters" not in result and "actor" not in result
-    assert len(result) >= clues.MIN_CLUES  # still playable
-
-
-def test_build_clues_is_deterministic():
-    assert build_clues(*load(169)) == build_clues(*load(169))
+def test_text_clues_are_deterministic():
+    assert text_clues(*load(169)) == text_clues(*load(169))
 
 
 def test_dataframe_row_with_nan_behaves_like_null():
     # pandas turns SQL NULL into NaN; the clue builder must treat it as "missing", not as a value.
-    nan = float("nan")
-    row = dict(POOL[153], rating=nan, image_medium=nan, runtime=nan, country_code=nan)
-    result = {c.kind: c for c in build_clues(row, load(153)[1], [])}
-    assert "rating" not in result and "poster" not in result
-    assert "nan" not in result["size"].text and ".0" not in result["size"].text
+    row = dict(POOL[153], summary=float("nan"))
+    result = text_clues(row, {"_embedded": {"episodes": load(153)[1]["_embedded"]["episodes"]}}, [])
+    assert [c.kind for c in result] == ["episode"]  # no summary text anywhere: no summary clue (and no "nan")
 
 
-def test_show_with_almost_no_data_gives_few_clues():
-    row = dict(POOL[169], image_medium=None, summary=None, rating=None, network=None, country_code=None, genres="[]")
-    result = build_clues(row, {"_embedded": {}}, [])
-    assert [c.kind for c in result] == ["genres", "premiere"]  # genres falls back to the type
-    assert len(result) < clues.MIN_CLUES
+def test_show_with_almost_no_data_gives_no_text_clues():
+    row = dict(POOL[169], summary=None)
+    assert text_clues(row, {"_embedded": {}}, []) == []
 
 
 @pytest.mark.parametrize("show_id", [169, 153, 2993])
 def test_no_clue_leaks_the_show_name(show_id):
     row, details, akas = load(show_id)
     names = [row["name"]] + [a["name"] for a in akas]
-    # The actor clue is a person's name, and the name itself is only checked for the text clues.
-    for clue in build_clues(row, details, akas):
+    # The actor clue is a person's name, so only the text clues about the show are checked.
+    for clue in text_clues(row, details, akas):
         if clue.kind in ("summary", "episode", "characters"):
             for name in names:
                 assert name.lower() not in clue.text.lower(), (clue.kind, name)
 
 
 def test_summary_is_redacted_and_plain_text():
-    summary = next(c for c in build_clues(*load(169)) if c.kind == "summary")
+    summary = next(c for c in text_clues(*load(169)) if c.kind == "summary")
     assert "<" not in summary.text and BLOCK in summary.text
     assert "Breaking Bad" not in summary.text and "Breaking" not in summary.text
 
@@ -100,14 +81,13 @@ def test_episode_clue_skips_generic_titles():
             {"name": "Ozymandias", "season": 5, "number": 14, "type": "regular"},
         ]}
     }
-    row = dict(POOL[169])
-    clue = next(c for c in build_clues(row, details, []) if c.kind == "episode")
+    clue = next(c for c in text_clues(dict(POOL[169]), details, []) if c.kind == "episode")
     assert "Ozymandias" in clue.text and "season 5, episode 14" in clue.text
 
 
 def test_episode_clue_skips_titles_containing_the_show_name():
     details = {"_embedded": {"episodes": [{"name": "Breaking Bad: The Return", "season": 1, "number": 1}]}}
-    assert "episode" not in [c.kind for c in build_clues(dict(POOL[169]), details, [])]
+    assert "episode" not in [c.kind for c in text_clues(dict(POOL[169]), details, [])]
 
 
 def test_characters_skip_people_playing_themselves():
@@ -115,9 +95,17 @@ def test_characters_skip_people_playing_themselves():
         {"person": {"name": "Host Person"}, "character": {"name": "Host Person"}, "self": True},
         {"person": {"name": "A"}, "character": {"name": "Hero"}, "self": False},
     ]}}
-    clue = next(c for c in build_clues(dict(POOL[169]), details, []) if c.kind == "characters")
-    assert clue.text == "Hero"
-    assert next(c for c in build_clues(dict(POOL[169]), details, []) if c.kind == "actor").text == "Host Person"
+    result = {c.kind: c for c in text_clues(dict(POOL[169]), details, [])}
+    assert result["characters"].text == "Hero"
+    assert result["actor"].text == "Host Person"
+
+
+def test_numpy_integer_ids_work_as_seed():
+    # A pandas row hands over numpy integers; random.Random refuses those.
+    import numpy
+
+    row = dict(POOL[169], id=numpy.int64(169))
+    assert text_clues(row, load(169)[1], load(169)[2]) == text_clues(*load(169))
 
 
 # --- redact ----------------------------------------------------------------------------------
@@ -151,31 +139,7 @@ def test_strip_html():
     assert clues.strip_html(None) == ""
 
 
-# --- poster ----------------------------------------------------------------------------------
-
-def test_blur_levels_get_sharper(monkeypatch):
-    # A black/white striped image: blur lowers the contrast, so the pixel range shrinks.
-    image = Image.new("RGB", (60, 60), "black")
-    for x in range(0, 60, 6):
-        image.paste("white", (x, 0, x + 3, 60))
-
-    def spread(level):
-        low, high = clues.blur_image(image, level).convert("L").getextrema()
-        return high - low
-
-    spreads = [spread(level) for level in range(4)]
-    assert spreads == sorted(spreads)  # strictly not decreasing: more level, more detail
-    assert spreads[0] < spreads[3] == 255
-    assert clues.blur_image(image, 99).tobytes() == image.tobytes()  # clamped to sharp
-
-
-def test_blurred_poster_downloads_then_blurs(monkeypatch):
-    image = Image.new("RGB", (20, 20), "red")
-    monkeypatch.setattr(clues, "download_image", lambda url: image)
-    assert clues.blurred_poster("http://x/y.jpg", 0).size == (20, 20)
-
-
-# --- v2: stills and text clues ------------------------------------------------------------------
+# --- stills ----------------------------------------------------------------------------------
 
 def test_pick_stills_returns_distinct_original_images_with_focus_points():
     details = load(169)[1]
@@ -197,11 +161,3 @@ def test_pick_stills_skips_episodes_without_an_image_and_handles_none():
     ]}}
     assert [s.url for s in clues.pick_stills(details, 1)] == ["http://x/c.jpg"]
     assert clues.pick_stills({"_embedded": {}}, 1) == []
-
-
-def test_text_clues_come_in_the_board_order():
-    assert [c.kind for c in clues.text_clues(*load(169))] == ["episode", "characters", "summary", "actor"]
-
-
-def test_text_clues_skip_what_the_data_lacks():
-    assert [c.kind for c in clues.text_clues(*load(153))] == ["episode", "summary"]  # no cast
