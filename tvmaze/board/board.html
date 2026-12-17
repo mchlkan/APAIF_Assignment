@@ -8,6 +8,23 @@
     <p class="broken">The picture could not be loaded.</p>
   </div>
 
+  <section class="answer" hidden aria-live="polite">
+    <div class="answer-main">
+      <img class="poster" alt="" hidden>
+      <div class="answer-text">
+        <h2 class="answer-title">It was <strong class="answer-name"></strong></h2>
+        <p class="answer-facts"></p>
+        <p class="answer-points"></p>
+        <a class="answer-link" target="_blank" rel="noopener noreferrer">View on TVmaze</a>
+      </div>
+    </div>
+    <p class="share"></p>
+    <div class="answer-buttons">
+      <button class="btn primary next-btn" type="button">Next round</button>
+      <button class="btn copy-btn" type="button">Copy result</button>
+    </div>
+  </section>
+
   <ul class="clues"></ul>
 
   <div class="guessbox">
@@ -22,23 +39,6 @@
   </div>
   <p class="message" role="status"></p>
 
-  <ol class="rows" aria-label="Your guesses, newest first"></ol>
+  <ol class="slots" aria-label="Your six guesses"></ol>
   <p class="legend" hidden>✓ same &nbsp; ≈ close &nbsp; ✗ different &nbsp; ↑ ↓ the answer is higher or lower &nbsp; ↑↑ ↓↓ far off</p>
-
-  <section class="answer" hidden aria-live="polite">
-    <div class="answer-main">
-      <img class="poster" alt="" hidden>
-      <div class="answer-text">
-        <h2 class="answer-name"></h2>
-        <p class="answer-facts"></p>
-        <p class="answer-points"></p>
-        <a class="answer-link" target="_blank" rel="noopener noreferrer">View on TVmaze</a>
-      </div>
-    </div>
-    <p class="share"></p>
-    <div class="answer-buttons">
-      <button class="btn primary next-btn" type="button">Next round</button>
-      <button class="btn copy-btn" type="button">Copy result</button>
-    </div>
-  </section>
 </div>

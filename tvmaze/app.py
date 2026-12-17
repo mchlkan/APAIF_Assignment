@@ -164,7 +164,7 @@ def make_round(row, details: dict, akas: list) -> dict | None:
     return {
         "show_id": int(row["id"]), "row": row.to_dict() if hasattr(row, "to_dict") else dict(row),
         "stills": stills, "texts": texts,
-        "guesses": [],  # every guess in order: {id, name, skipped, correct, cells, closeness}
+        "guesses": [],  # every guess in order: {id, name, skipped, correct, cells}
         "status": "playing", "points": 0, "message": None, "share": "",
     }
 
@@ -201,20 +201,22 @@ def finish_round(g: dict, solved: bool):
     r["status"] = "won" if solved else "lost"
     used = len(r["guesses"])
     r["points"] = game.points(used, solved)
-    wrong = [x["closeness"] for x in r["guesses"] if not x["correct"]]
-    r["share"] = game.result_line(wrong, solved, daily_no(g))
+    misses = ["skip" if x["skipped"] else "wrong" for x in r["guesses"] if not x["correct"]]
+    r["share"] = game.result_line(misses, solved, daily_no(g))
     g["results"].append({"name": r["row"]["name"], "solved": solved, "guesses": used, "points": r["points"],
-                         "squares": game.squares(wrong, solved)})
+                         "squares": game.squares(misses, solved)})
     conn = get_conn()
     if g["mode"] == "custom":
-        history.save_round(conn, g["game_id"], g["round_no"], r["show_id"], used, solved, len(wrong), r["points"])
+        history.save_round(conn, g["game_id"], g["round_no"], r["show_id"], used, solved, len(misses), r["points"])
         if g["round_no"] == g["rounds"]:
             history.finish_game(conn, g["game_id"])
     else:
         # A daily game is written in one go when the round ends, so a half-played puzzle leaves no trace
         # and "one attempt per day" is enforced by the database (unique index on daily_date).
-        game_id = history.start_game(conn, "daily", 1, daily_date=g["daily_date"])
-        history.save_round(conn, game_id, 1, r["show_id"], used, solved, len(wrong), r["points"])
+        # The misses (wrong guess or skip) go into the unused filters_json column, to rebuild the result line later.
+        game_id = history.start_game(conn, "daily", 1, filters_json=history.daily_misses_json(misses),
+                                     daily_date=g["daily_date"])
+        history.save_round(conn, game_id, 1, r["show_id"], used, solved, len(misses), r["points"])
         history.finish_game(conn, game_id)
 
 
@@ -225,12 +227,12 @@ def add_guess(g: dict, show_id: int):
     guess_row = row_of(df, show_id)
     if show_id == r["show_id"]:
         r["guesses"].append({"id": show_id, "name": guess_row["name"], "skipped": False, "correct": True,
-                             "cells": [asdict(c) for c in game.compare(guess_row, r["row"])], "closeness": 7})
+                             "cells": [asdict(c) for c in game.compare(guess_row, r["row"])]})
         finish_round(g, True)
         return
     cells = game.compare(guess_row, r["row"])
     r["guesses"].append({"id": show_id, "name": guess_row["name"], "skipped": False, "correct": False,
-                         "cells": [asdict(c) for c in cells], "closeness": game.closeness(cells)})
+                         "cells": [asdict(c) for c in cells]})
 
 
 def on_board_action(mode: str):
@@ -250,7 +252,7 @@ def on_board_action(mode: str):
         return
 
     if action["type"] == "skip":
-        r["guesses"].append({"id": None, "name": "", "skipped": True, "correct": False, "cells": [], "closeness": 0})
+        r["guesses"].append({"id": None, "name": "", "skipped": True, "correct": False, "cells": []})
     else:
         pool_data = get_pool(get_conn())
         show_id = action.get("id")
@@ -306,9 +308,9 @@ def answer_block(g: dict, r: dict, played: dict | None = None) -> dict:
     row = r["row"]
     used = played["guesses_used"] if played else len(r["guesses"])
     if r["status"] == "won":
-        points = f"{plural(r['points'], 'point')}, solved on guess {used}."
+        points = f"Solved on guess {used}, {plural(r['points'], 'point')}"
     else:
-        points = "No points this time."
+        points = "No points this time"
     last_round = g["mode"] == "custom" and g["round_no"] == g["rounds"]
     next_label = "" if g["mode"] == "daily" else ("See results" if last_round else "Next round")
     return {
@@ -521,7 +523,8 @@ def play_page():
 def finished_daily_round(played, df: pd.DataFrame) -> tuple[dict, dict]:
     """The daily round the player finished in an earlier session, rebuilt from the database for the board.
 
-    The guesses themselves were not saved (only how many), so the board shows the answer and no rows.
+    The comparison rows were not saved. What was saved is how many guesses it took and which misses were skips, so the
+    board shows the answer, thin bars in the slots and the right squares in the result line.
     """
     row = row_of(df, int(played["show_id"]))
     solved = bool(played["solved"])
@@ -531,11 +534,19 @@ def finished_daily_round(played, df: pd.DataFrame) -> tuple[dict, dict]:
         texts = clue_lib.text_clues(row, details, akas)
     except Exception:
         stills, texts = [], []  # the answer card still works without the pictures
+    misses = history.daily_misses(played)
+    number = game.daily_number(date.today())
+    if misses is None:  # saved without them: only the count is known
+        guesses, share = [], game.plain_result_line(int(played["guesses_used"]), solved, number)
+    else:
+        guesses = [{"id": None, "name": "", "skipped": m == "skip", "correct": False, "cells": []} for m in misses]
+        if solved:
+            guesses.append({"id": None, "name": "", "skipped": False, "correct": True, "cells": []})
+        share = game.result_line(misses, solved, number)
     g = {"mode": "daily", "nonce": "saved", "round_no": 1, "rounds": 1, "daily_date": date.today().isoformat(),
          "queue": [], "preload": []}
-    r = {"show_id": int(row["id"]), "row": row.to_dict(), "stills": stills, "texts": texts, "guesses": [],
-         "status": "won" if solved else "lost", "points": int(played["points"]), "message": None,
-         "share": game.plain_result_line(int(played["guesses_used"]), solved, game.daily_number(date.today()))}
+    r = {"show_id": int(row["id"]), "row": row.to_dict(), "stills": stills, "texts": texts, "guesses": guesses,
+         "status": "won" if solved else "lost", "points": int(played["points"]), "message": None, "share": share}
     g["round"] = r
     return g, {"guesses_used": int(played["guesses_used"])}
 

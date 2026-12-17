@@ -7,7 +7,8 @@
 //   round: {
 //     token, title, status ("playing" | "won" | "lost"), used (guesses made), max_guesses, message,
 //     stills: [{url, x, y}], still_by_wrong: [...], zoom_by_wrong: [...],
-//     guesses: [{id, name, skipped, correct, cells: [{column, text, state, symbol, note}]}],   oldest first
+//     guesses: [{id, name, skipped, correct, cells: [{column, text, state, symbol, note}]}],   in order; cells is empty
+//                  for a skip (and for guesses of an earlier session): they become a thin bar in their slot
 //     clues: [{label, text}],                                                                   the visible ones
 //     answer: {name, facts, points, url, poster, share, next_label}  (only once the round is over)
 //   }
@@ -57,7 +58,7 @@ export default function (component) {
 function setup(root) {
   const q = (selector) => root.querySelector(selector);
   const s = {
-    root, board: q(".board"), frame: q(".frame"), clues: q(".clues"), rows: q(".rows"), legend: q(".legend"),
+    root, board: q(".board"), frame: q(".frame"), clues: q(".clues"), slots: q(".slots"), legend: q(".legend"),
     input: q(".input"), list: q(".suggestions"), guessBtn: q(".guess-btn"), skipBtn: q(".skip-btn"),
     message: q(".message"), answer: q(".answer"), guessbox: q(".guessbox"), counter: q(".counter"),
     title: q(".round-title"), nextBtn: q(".next-btn"), copyBtn: q(".copy-btn"),
@@ -194,7 +195,6 @@ function render(s, data) {
 
   const wrong = r.guesses.filter((g) => !g.correct).length;
   const playing = r.status === "playing";
-  s.board.dataset.status = r.status;
   s.title.textContent = r.title;
   s.counter.textContent = playing ? `Guess ${r.used + 1} of ${r.max_guesses}` : r.status === "won" ? `Solved on guess ${r.used}` : "Not solved";
   s.message.textContent = r.message || "";
@@ -205,17 +205,17 @@ function render(s, data) {
   const added = r.guesses.slice(s.shown.guesses);
   added.forEach((guess, i) => {
     const isLast = i === added.length - 1;
-    const row = addRow(s, guess);
+    const slot = fillSlot(s, s.shown.guesses + i, guess);
     if (animate && isLast) {
       if (!guess.correct && !guess.skipped) {
         shake(s.guessbox.querySelector(".field"));
         t = 200;
       }
-      t = flipRow(row, guess, t);
+      t = flipSlot(slot, t);
     }
   });
   s.shown.guesses = r.guesses.length;
-  s.legend.hidden = !r.guesses.some((g) => !g.skipped);
+  s.legend.hidden = !r.guesses.some((g) => g.cells.length);
 
   s.frame.hidden = r.stills.length === 0; // a finished round reopened later may have no pictures (details unavailable)
   if (r.stills.length) {
@@ -236,6 +236,11 @@ function render(s, data) {
   });
   s.shown.clues = r.clues.length;
 
+  // The border and the wider picture of a finished round appear when the picture has finished zooming out.
+  const applyStatus = () => (s.board.dataset.status = r.status);
+  if (animate && !playing) setTimeout(applyStatus, t);
+  else applyStatus();
+
   const wasPlaying = s.status === "playing";
   s.status = r.status;
   s.guessbox.hidden = !playing;
@@ -248,7 +253,15 @@ function render(s, data) {
 // A new round (or the first render): clear everything and draw the final state without any animation.
 function reset(s, r, data) {
   s.token = r.token;
-  s.rows.replaceChildren();
+  s.slots.replaceChildren();
+  // Six fixed slots from the start, so the player always sees how many tries are left.
+  for (let i = 1; i <= r.max_guesses; i++) {
+    const slot = el("li", "slot slot-empty");
+    slot.dataset.n = i;
+    slot.textContent = String(i);
+    s.slots.append(slot);
+  }
+  s.board.dataset.status = "playing";
   s.clues.replaceChildren();
   s.frame.querySelectorAll(".still").forEach((img) => img.remove());
   s.frame.classList.remove("is-broken");
@@ -263,29 +276,31 @@ function reset(s, r, data) {
   [...r.stills.map((still) => still.url), ...(data.preload || [])].forEach((url) => (new Image().src = url));
 }
 
-function addRow(s, guess) {
-  const item = el("li", "row");
-  const name = el("div", "row-name");
-  item.append(name);
-  if (guess.skipped) {
-    name.append(el("span", "skipped", "Skipped"));
-  } else {
-    name.textContent = guess.name;
-    const tiles = el("div", "tiles");
-    tiles.setAttribute("role", "list");
-    for (const cell of guess.cells) {
-      const tile = el("div", "tile " + cell.state);
-      tile.setAttribute("role", "listitem");
-      tile.setAttribute("aria-label", `${cell.column}: ${cell.text}, ${cell.note}`);
-      const symbol = el("span", "tile-symbol", cell.symbol);
-      symbol.setAttribute("aria-hidden", "true");
-      tile.append(symbol, el("span", "tile-value", cell.text), el("span", "tile-label", cell.column));
-      tiles.append(tile);
-    }
-    item.append(tiles);
+// Put a guess into its slot: a full comparison row, or a thin bar for a skip (or for a guess whose details were not saved).
+function fillSlot(s, index, guess) {
+  const slot = s.slots.children[index];
+  slot.className = "slot";
+  const number = el("span", "slot-num", String(index + 1));
+  if (!guess.cells.length) {
+    slot.className = "slot slot-bar" + (guess.correct ? " solved" : "");
+    slot.replaceChildren(number, el("span", "", guess.skipped ? "Skipped" : guess.correct ? "Solved" : "Wrong guess"));
+    return slot;
   }
-  s.rows.prepend(item); // newest on top, right under the guess box
-  return item;
+  const name = el("div", "slot-name");
+  name.append(number, " ", guess.name);
+  const tiles = el("div", "tiles");
+  tiles.setAttribute("role", "list");
+  for (const cell of guess.cells) {
+    const tile = el("div", "tile " + cell.state);
+    tile.setAttribute("role", "listitem");
+    tile.setAttribute("aria-label", `${cell.column}: ${cell.text}, ${cell.note}`);
+    const symbol = el("span", "tile-symbol", cell.symbol);
+    symbol.setAttribute("aria-hidden", "true");
+    tile.append(symbol, el("span", "tile-value", cell.text), el("span", "tile-label", cell.column));
+    tiles.append(tile);
+  }
+  slot.replaceChildren(name, tiles);
+  return slot;
 }
 
 // ----------------------------------------------------------------------------------------------
@@ -301,10 +316,13 @@ function shake(node) {
 }
 
 // The tiles of the new row flip in one after another (60 ms apart) and overshoot a little. Returns when the row is done.
-function flipRow(row, guess, start) {
-  const name = row.querySelector(".row-name");
-  name.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, delay: start, easing: EASE, fill: "backwards" });
-  const tiles = [...row.querySelectorAll(".tile")];
+function flipSlot(slot, start) {
+  const tiles = [...slot.querySelectorAll(".tile")];
+  slot.querySelector(".slot-name, span")?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, delay: start, easing: EASE, fill: "backwards" });
+  if (!tiles.length) {
+    slot.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, delay: start, easing: EASE, fill: "backwards" });
+    return start + 150;
+  }
   tiles.forEach((tile, i) => {
     tile.animate(
       [
@@ -315,7 +333,7 @@ function flipRow(row, guess, start) {
       { duration: 240, delay: start + i * 60, easing: EASE, fill: "backwards" }
     );
   });
-  return start + (tiles.length ? (tiles.length - 1) * 60 + 240 : 150);
+  return start + (tiles.length - 1) * 60 + 240;
 }
 
 // Show the still at the right zoom. A different still fades in on top of the old one; the same still zooms.
@@ -382,7 +400,10 @@ function showAnswer(s, r, animate, start) {
       { duration: 300, delay: start, easing: EASE_OVERSHOOT, fill: "backwards" }
     );
   }
-  setTimeout(() => s.answer.scrollIntoView({ block: "nearest", behavior: animate ? "smooth" : "auto" }), animate ? start + 100 : 0);
+  // The reveal is at the top of the board: if the page is scrolled past it (the slots are below), bring it back.
+  setTimeout(() => {
+    if (s.board.getBoundingClientRect().top < 0) s.board.scrollIntoView({ block: "start", behavior: animate ? "smooth" : "auto" });
+  }, animate ? start + 100 : 0);
 }
 
 async function copyResult(s) {

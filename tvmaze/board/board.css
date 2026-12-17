@@ -29,7 +29,13 @@
 .counter { color: var(--muted); }
 
 /* --- the zoomed episode still ------------------------------------------------------------ */
-.frame { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 8px; background: var(--surface); }
+.frame {
+  position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 8px; background: var(--surface);
+  border: 3px solid transparent; /* always there, so the end of the round does not move anything */
+}
+/* End of the round: a wider, lower picture so the answer fits below it without scrolling, and a border that says how it went. */
+.board[data-status="won"] .frame { border-color: #2FB86B; aspect-ratio: 21 / 9; }
+.board[data-status="lost"] .frame { border-color: #E5484D; aspect-ratio: 21 / 9; }
 .still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; will-change: transform; }
 .broken { display: none; position: absolute; inset: 0; align-items: center; justify-content: center; color: var(--muted); }
 .frame.is-broken .broken { display: flex; }
@@ -79,10 +85,20 @@
 
 .message { min-height: 22px; margin-top: 8px; color: var(--close); font-size: 15px; }
 
-/* --- comparison rows (newest first) ------------------------------------------------------- */
-.rows { list-style: none; margin-top: 8px; display: grid; gap: 16px; }
-.row-name { margin-bottom: 6px; font-weight: 600; }
-.row-name .skipped { color: var(--muted); font-weight: 400; }
+/* --- six guess slots, in order 1 to 6 ------------------------------------------------------ */
+.slots { list-style: none; margin-top: 8px; display: grid; gap: 10px; }
+.slot-name { margin-bottom: 6px; font-weight: 600; }
+.slot-empty {
+  display: flex; align-items: center; min-height: 40px; padding: 0 12px; color: var(--muted); font-size: 14px;
+  border: 1.5px dashed var(--line); border-radius: 6px;
+}
+/* A skip, or a guess whose details were not saved: a thin bar instead of a full row. */
+.slot-bar {
+  display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 12px; font-size: 13px;
+  color: var(--muted); background: var(--surface); border-radius: 6px;
+}
+.slot-bar.solved { color: #fff; background: var(--match); }
+.slot-num { display: inline-block; min-width: 1em; color: var(--muted); font-weight: 400; }
 .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; perspective: 700px; }
 .tile {
   display: flex; flex-direction: column; min-height: 78px; padding: 6px 7px 7px; border-radius: 6px;
@@ -99,16 +115,18 @@
 .tile-label { margin-top: auto; padding-top: 3px; font-size: 12px; opacity: 0.8; }
 .legend { margin-top: 14px; color: var(--muted); font-size: 13px; }
 
-/* --- end of round ------------------------------------------------------------------------ */
-.answer { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); transform-origin: 50% 0; }
-.answer-main { display: flex; gap: 16px; align-items: flex-start; }
-.poster { width: 96px; flex: none; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 6px; background: var(--surface); }
-.answer-name { font-size: 26px; line-height: 1.15; font-weight: 700; overflow-wrap: anywhere; }
-.answer-facts { margin-top: 4px; color: var(--muted); }
-.answer-points { margin-top: 10px; font-weight: 600; }
-.answer-link { display: inline-block; margin-top: 8px; color: var(--text); text-underline-offset: 3px; }
-.share { margin-top: 16px; padding: 12px 14px; background: var(--surface); border-radius: 8px; overflow-wrap: anywhere; }
-.answer-buttons { margin-top: 12px; display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
+/* --- end of round: directly under the picture ---------------------------------------------- */
+.answer { margin-top: 12px; transform-origin: 50% 0; }
+.answer-main { display: flex; gap: 14px; align-items: flex-start; }
+.poster { width: 64px; flex: none; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 6px; background: var(--surface); }
+.answer-title { font-size: 20px; line-height: 1.2; font-weight: 400; overflow-wrap: anywhere; }
+.answer-name { font-size: 28px; font-weight: 700; }
+.answer-facts { margin-top: 2px; color: var(--muted); }
+.answer-points { margin-top: 4px; font-weight: 600; }
+.answer-link { display: inline-block; margin-top: 4px; font-size: 14px; color: var(--muted); text-underline-offset: 3px; }
+.share { margin-top: 10px; padding: 8px 12px; background: var(--surface); border-radius: 8px; overflow-wrap: anywhere; }
+.answer-buttons { margin-top: 10px; display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
+.board[data-status="won"] .clues, .board[data-status="lost"] .clues { margin-top: 16px; }
 
 /* --- when the board is wide enough: guess box on one line, all 7 tiles of a row on one line ---- */
 @container (min-width: 520px) {
