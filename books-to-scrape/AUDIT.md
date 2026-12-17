@@ -34,7 +34,7 @@ Caches, `.env` and Streamlit's `secrets.toml` are ignored, and the sample data i
 | # | Finding | Type | Decision | What I did |
 |---|---|---|---|---|
 | 1.1 | README links `AUDIT.md`, which didn't exist yet | Confirmed | **Fixed** | This file |
-| 1.2 | README "Learning" section is still a placeholder | Confirmed | **Open (planned)** | I write it myself, in my own words, before submitting |
+| 1.2 | README "Learning" section is still a placeholder | Confirmed | **Fixed** | Written in my own words on 17 Dec 2026 (commit `dc99613`) |
 | 1.3 | The clone URL shows the repository is public under my GitHub handle | Note | **No change** | Intended: the repository is public for the submission |
 | 1.4 | README says the secret key is never uploaded to Streamlit Cloud; not verifiable from the files | Possible | **Verified by me** | Checked in Streamlit Cloud (app settings → Secrets): only the URL and the publishable key are stored, no secret key |
 | 1.5 | README says the app's key can only read (Row Level Security); only `schema.sql` was read | Possible | **Already verified** | Tested against the live project on 23 Nov: an insert with the publishable key was rejected (`permission denied`), the secret key could write |
@@ -56,7 +56,7 @@ screenshots show only the app. Remaining points:
 
 | # | Finding | Type | Decision | What I did |
 |---|---|---|---|---|
-| 2-1 | README "Learning" is still a placeholder | Confirmed | **Open (planned)** | Same as 1.2: written by me before submitting |
+| 2-1 | README "Learning" is still a placeholder | Confirmed | **Fixed** | Same as 1.2 (commit `dc99613`) |
 | 2-2 | Finding 1.4 (Streamlit secrets) still "to confirm" | Confirmed | **Fixed** | Checked the app's secrets in Streamlit Cloud after the run: no secret key; 1.4 updated |
 | 2-3 | Some commits in the history carry a personal email address and a student number | Possible | **Documented** | These are commits from project 1, documented in [`../momentum-dash/AUDIT.md`](../momentum-dash/AUDIT.md); all commits of this project use the GitHub noreply address |
 | 2-4 | The worktree branches of the two coding agents exist only locally, not on GitHub | Possible | **No change** | Their commits are in `main` through the two merge commits (`ffc0f4f`, `bde1d18`), so the parallel build stays visible in the history |
