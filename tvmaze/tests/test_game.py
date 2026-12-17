@@ -288,7 +288,7 @@ def test_guess_options_are_id_name_label_most_popular_first(df):
 # --- v2: result line, daily number, presets ------------------------------------------------------
 
 def test_result_line_shows_skips_wrong_guesses_and_the_solved_guess():
-    assert game.result_line(["skip", "wrong", "skip"], True, daily_no=12) == "Clue by Clue #12  ⬛🟥⬛🟩  4/6"
+    assert game.result_line(["skip", "wrong", "skip"], True, daily_no=12) == "Clue by Clue #12  ⬜🟥⬜🟩  4/6"
 
 
 def test_result_line_for_a_lost_round_and_a_custom_game():
@@ -301,7 +301,7 @@ def test_unused_guesses_show_nothing():
 
 
 def test_a_skip_is_not_a_wrong_guess_in_the_squares():
-    assert game.squares(["skip", "wrong"], False) == "⬛🟥"
+    assert game.squares(["skip", "wrong"], False) == "⬜🟥"
 
 
 def test_saved_guesses_become_bars_in_order_with_the_solved_one_last():

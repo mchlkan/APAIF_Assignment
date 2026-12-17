@@ -311,11 +311,11 @@ def daily_number(day: date) -> int:
     return max(1, (day - DAILY_START).days + 1)
 
 
-SQUARE = {"wrong": "🟥", "skip": "⬛"}
+SQUARE = {"wrong": "🟥", "skip": "⬜"}
 
 
 def squares(misses: list[str], solved: bool) -> str:
-    """One emoji per guess made: 🟥 a wrong guess, ⬛ a skip, 🟩 the solved guess. Unused guesses show nothing.
+    """One emoji per guess made: 🟥 a wrong guess, ⬜ a skip, 🟩 the solved guess. Unused guesses show nothing.
 
     misses: "wrong" or "skip" for every guess that was not the answer, in order.
     """
@@ -327,7 +327,7 @@ def _title(daily_no: int | None) -> str:
 
 
 def result_line(misses: list[str], solved: bool, daily_no: int | None = None) -> str:
-    """The shareable line, e.g. 'Clue by Clue #12  ⬛🟥⬛🟩  4/6'."""
+    """The shareable line, e.g. 'Clue by Clue #12  ⬜🟥⬜🟩  4/6'."""
     used = len(misses) + (1 if solved else 0)
     return f"{_title(daily_no)}  {squares(misses, solved)}  {used if solved else 'X'}/{MAX_GUESSES}"
 

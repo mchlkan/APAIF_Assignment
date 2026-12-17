@@ -87,7 +87,7 @@ with too little material). Below that, Start is disabled and the app names the f
   fully with a green (solved) or red (lost) border, and directly under it come "It was **Show**" (poster, year, network, country),
   the points, the **result line** and the Next round / Copy result buttons, all visible without scrolling. The guess box
   disappears; the slots and clues stay below. The result line has one square per guess made: 🟩 the solved guess, 🟥 a wrong
-  guess, ⬛ a skip, nothing for unused guesses, for example `Clue by Clue #12  ⬛🟥⬛🟩  4/6`. After the last round of a custom game
+  guess, ⬜ a skip, nothing for unused guesses, for example `Clue by Clue #12  ⬜🟥⬜🟩  4/6`. After the last round of a custom game
   a summary shows every round and a share text without show names.
 
 **Daily** is one puzzle per day, the same show for everyone with the same pool: a top-100 show picked by a random generator seeded
