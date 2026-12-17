@@ -93,7 +93,7 @@ with too little material). Below that, Start is disabled and the app names the f
   fully with a green (solved) or red (lost) border, and directly under it come "It was **Show**" (poster, year, network, country),
   the points, the **result line** and the Next round / Copy result buttons, all visible without scrolling. The guess box
   disappears; the slots and clues stay below. The result line has one square per guess made: 🟩 the solved guess, 🟥 a wrong
-  guess, ⬜ a skip, nothing for unused guesses, for example `Clue by Clue #12  ⬜🟥⬜🟩  4/6`. After the last round of a custom game
+  guess, ⬜ a skip, nothing for unused guesses, for example `Clue by Clue #12  ⬜🟥⬜🟩  4/6` (the `#12` only appears for the daily puzzle). After the last round of a custom game
   a summary shows every round and a share text without show names.
 
 **Daily** is one puzzle per day, the same show for everyone with the same pool: a top-100 show picked by a random generator seeded
@@ -150,7 +150,7 @@ Start it from inside `tvmaze/` so Streamlit finds the theme in `.streamlit/confi
 so you can play right away. Each round then fetches one show's details from the API (two calls, cached in the database).
 Set `TVMAZE_DB_PATH` to keep the database somewhere else.
 
-**3. Optional: rebuild the pool from the API** (about 380 pages, a few minutes because of the rate limit)
+**3. Optional: rebuild the pool from the API** (384 pages, a few minutes because of the rate limit)
 
 ```bash
 python build_pool.py --max-pages 3   # quick test run

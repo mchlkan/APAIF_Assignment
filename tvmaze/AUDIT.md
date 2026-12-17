@@ -43,9 +43,32 @@ absolute paths. The README covers every required topic, and the screenshots it l
 | 1.8 | The tests and the app were not run | Could not verify | **Verified** | See *Verification* |
 | 1.9 | The screenshots were not viewed | Could not verify | **Checked** | All three show only the app, with no address bar or personal data |
 
-## Run 2
+## Run 2: 17 Dec 2026 (commit `587ac7b`, after the run 1 fixes)
 
-_Filled in after the second run._
+This run used the same setup: a new agent without context and the same prompt. It had three extra instructions: check
+that the README and this file match the repository, view the screenshots, and search the Git history of this folder for
+key-like strings.
+
+**Result:** no blocking issues.
+- The history search found no key-like strings in any of the 32 commits that touch this folder. All of those commits
+  use the GitHub noreply address.
+- The screenshots show only the app.
+- Every file that the README and this file name exists.
+- The pool size (2,648 shows, 2.7 MB), the popularity cut-off (93), the levels (100 / 200 / 500) and the start date of
+  the daily puzzle all match the code.
+
+| # | Finding | Type | Decision | What I did |
+|---|---|---|---|---|
+| 2-1 | The number of pages for a full pool build differs: 384 in Data collection, "about 380" in Setup, "~360 calls" in `build_pool.py` | Confirmed (cosmetic) | **Fixed** | All three now say 384, the number the full build reached |
+| 2-2 | The result-line example has `#12`, but the solved screenshot has no number | Confirmed (cosmetic) | **Fixed** | The README now says that only the daily puzzle has a number |
+| 2-3 | The "Run 2" section of this file was still empty | Confirmed | **Fixed** | This section |
+| 2-4 | "I … pushed" must be true at submission | Confirmed (minor) | **Keep** | Same as 1.3 |
+| 2-5 | `docs/plan.md` mentions me by first name and contains the notes on how the agents worked | Recommendation | **Keep** | It is tracked on purpose: it documents the decisions and the multi-agent build |
+| 2-6 | A short `NOTICE` for the CC BY-SA data could be added | Recommendation | **No change** | The README already states the data licence and that MIT covers only the code |
+| 2-7 | Test count, package versions and timing claims were not checked (no code run) | Could not verify | **Verified** | See *Verification*. The timings are measured values recorded during the build |
+| 2-8 | The screenshots show celebrities in TVmaze episode stills | Possible | **No change** | These are public promotional images, loaded from TVmaze under its licence |
+
+The only changes after run 2 were the cosmetic ones above. No code changed.
 
 ## Verification
 

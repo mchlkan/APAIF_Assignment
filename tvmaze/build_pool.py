@@ -1,6 +1,6 @@
 """Build the game pool from the TVmaze API.
 
-    python tvmaze/build_pool.py                      # all pages (~360 calls, a few minutes) into the database
+    python tvmaze/build_pool.py                      # all pages (~384 calls, a few minutes) into the database
     python tvmaze/build_pool.py --max-pages 3        # short test run
     python tvmaze/build_pool.py --snapshot           # also write data/pool_snapshot.json (the committed copy)
 
