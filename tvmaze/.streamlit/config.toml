@@ -1,0 +1,16 @@
+# Clue by Clue: dark background, warm accent for the one primary action, one plain system font.
+[theme]
+base = "dark"
+primaryColor = "#FF8A3D"
+backgroundColor = "#14121F"
+secondaryBackgroundColor = "#1F1B2E"
+textColor = "#F4EFE6"
+borderColor = "#3A3452"
+baseRadius = "8px"
+font = "sans-serif"
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
