@@ -1,11 +1,17 @@
 # Clue by Clue: a TVmaze guess-the-show game
 
-> Work in progress. Sections are filled in as the project is built (see [`docs/plan.md`](docs/plan.md)).
-
 Data from [TVmaze.com](https://www.tvmaze.com), licensed [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/).
 
 ## Purpose
-_To do (task C)._
+A small daily-guessing game built on the [TVmaze API](https://www.tvmaze.com/api): you see one zoomed-in still from a TV
+episode and have six guesses to name the show. Every wrong guess zooms the picture out, may switch to another still, unlocks a
+text clue, and shows how close you were (premiere year, genres, network, country, type, rating, status). You can play five
+rounds at a chosen difficulty, a themed game, a fully filtered custom game, or the daily puzzle that is the same for everybody,
+and the Stats page keeps your history in a local SQLite database.
+
+The assignment asked for "a solution that connects to and uses the API". I chose a game over a dashboard because it uses the
+API's data in two ways: the show index for the pool and the filters, and the per-show details (episodes with their stills,
+cast, alternative titles) for the clues.
 
 ## Data collection
 All data comes from the public [TVmaze API](https://www.tvmaze.com/api): free, no API key, limited to 20 calls per 10 seconds.
@@ -121,13 +127,125 @@ player walks away from are not counted anywhere.
   orange accent is only for the primary button, and the font is the system font.
 
 ## Setup
-_To do (task C)._
+Needs Python 3.12. No accounts and no API key: the TVmaze API is public.
+
+**1. Get the code and install the packages**
+
+```bash
+git clone https://github.com/mchlkan/APAIF_Assignment.git
+cd APAIF_Assignment/tvmaze
+conda create -n apaif python=3.12   # or any Python 3.12 virtual environment
+conda activate apaif
+pip install -r requirements.txt
+```
+
+**2. Play**
+
+```bash
+streamlit run app.py   # opens http://localhost:8501
+```
+
+Start it from inside `tvmaze/` so Streamlit finds the theme in `.streamlit/config.toml`. On the first start the app creates
+`data/tvmaze.db` (gitignored) and fills it from the committed pool snapshot [`data/pool_snapshot.json`](data/pool_snapshot.json),
+so you can play right away. Each round then fetches one show's details from the API (two calls, cached in the database).
+Set `TVMAZE_DB_PATH` to keep the database somewhere else.
+
+**3. Optional: rebuild the pool from the API** (about 380 pages, a few minutes because of the rate limit)
+
+```bash
+python build_pool.py --max-pages 3   # quick test run
+python build_pool.py --snapshot      # full run, also rewrites data/pool_snapshot.json
+```
+
+**Tests** (offline: saved API responses in `tests/fixtures/`, an in-memory database and Streamlit's `AppTest`; no network):
+
+```bash
+python -m pytest -q
+```
+
+**Deploying** (optional): Streamlit Community Cloud → Create app → this repository, branch `main`, main file `tvmaze/app.py`,
+Python 3.12. No secrets are needed. The SQLite file there is temporary and shared by all visitors, so stats reset when the app
+restarts (see Limitations).
+
+## Learning" section, approved by Michael on 2026-12-17.
+     Paste everything below this comment into tvmaze/README.md under "## Learning" after the merge. -->
 
 ## Learning
-_To do (Michael)._
+- **Check the API by hand first.** Before planning anything I called the TVmaze API myself. `/shows` comes in
+  pages of 240, one details call with `embed` gives cast and episodes together, and the limit is 20 calls per
+  10 seconds. Every episode also has its own still image, and it is already in that one details call, so the
+  image clues in v2 cost no extra API calls.
+- **A playtest changes everything.** The first version worked and the tests passed, but when I played it, it
+  was not fun and it looked like AI. You only find that out by playing it yourself.
+- **AI slop is recognizable.** I used a list of 20 signs of AI-made design from a reel. Version 1 had 7 of them:
+  small labels above headings, dots between words, a card around everything, a serif headline, dark background
+  with an orange accent, an icon on every button and a row of stat cards. Version 2 has design rules against all
+  of them.
+- **Copy what works instead of inventing.** I looked at why similar guessing games are fun and borrowed the
+  mechanics, not a specific game: an image first, feedback on every guess (green/yellow plus arrows up or down),
+  6 tries, and a daily puzzle with a result you can share. A second reel said the same about screens: copy proven
+  layouts instead of designing from scratch.
+- **Design with clear principles.** I gave the agents my list of UX laws and animation rules. For example: one
+  main button per screen (Hick), big buttons (Fitts), guess matching that forgives typos and a missing "The"
+  (Postel), answers in under 400 ms by loading the next round early (Doherty), and animations of 300 ms or less
+  where only one thing moves at a time.
+- **Coordinating agents, one step further.** Like in Books, two coding agents built the data side and the game in
+  parallel worktrees. For the redesign I sent plan v2 to the same game agent instead of starting a new one, so it
+  kept its knowledge of the code, and I talked to it while the other work went on.
+- **Challenge: it worked, but it wasn't fun and looked like AI.** After the first build the concept was okay, but
+  the game had eight filters before the first clue, you only clicked "Next clue", a wrong guess told you nothing,
+  and the screens hit the slop list.
+- **How I approached it:** I did research (similar games, the two reels, my UX and animation principles) and turned
+  it into a written plan v2 in `docs/plan.md` before anything was rebuilt: one Play button on the home screen, a
+  zoomed episode still that zooms out with each wrong guess, 6 guesses, a comparison row after every wrong guess,
+  and a result line you can copy.
 
 ## Limitations and assistance
-_To do (task C)._
+**Limitations**
+- **"Well known" is an estimate.** The ranking uses TVmaze's popularity `weight`, the rating, an English bonus and years on air.
+  It works for most famous shows, but non-English hits rank low (*Squid Game* is number 1,464), so Easy / Medium / Hard are
+  English-leaning.
+- **The pool is a snapshot.** It holds the 2,648 shows with weight 93 or more from the day it was built; new shows only appear
+  after `python build_pool.py --snapshot`.
+- **Stills can be weak clues.** Some episode images are dark, show only a logo or are missing; rounds without enough stills
+  are skipped automatically, but an occasional unhelpful picture remains.
+- **Local, single-player history.** Stats and the daily "one attempt" live in the local SQLite file. On Streamlit Cloud that
+  file is shared and reset on restart, and clearing the database allows another daily attempt.
+- **A daily game reopened later** shows the answer and the result squares but not the comparison rows (only the kind of each
+  miss is stored).
+- **Not checked by hand:** the phone layout of the newest board version and copying the result on every browser (there is a
+  text-selection fallback when the clipboard is blocked).
+
+**Assistance**
+- **AI tools:** built with Claude Code (Anthropic), with the same multi-agent setup as Books to Scrape:
+  - **Planning:** I brainstormed the idea and chose the game, the filters, the daily puzzle and SQLite with Claude (model
+    Claude Opus 5.5). The plan, including the later v2 redesign, is in [`docs/plan.md`](docs/plan.md).
+  - **Foundation:** schema, database connection, test fixtures from real API calls and this README's skeleton were written
+    in the planning session.
+  - **Parallel build:** two coding agents (Claude Sonnet) in their own Git worktrees: one built the API client and the show
+    pool, the other the game logic and the Streamlit app.
+  - **Redesign:** after my playtest ("not fun, looks like AI") I collected research (similar games, two design reels, my list
+    of UX laws and animation principles); the game agent rebuilt the game from plan v2. Two more rounds followed my
+    playtests: difficulty levels as top 100 / 200 / 500 or any number, and a clearer end of each round.
+  - **Checks:** a small read-only "checker" agent ran the tests and the app after merges, and an independent read-only
+    "auditor" agent ran the course audit (see [`AUDIT.md`](AUDIT.md)).
+  - Agents committed their own work in small steps (marked `Co-Authored-By: Claude`); I chose the direction, playtested each
+    version, approved the merges and pushed.
+- **Libraries:** requests, pandas, Streamlit (custom board component with `st.components.v2`), pytest. No code was copied
+  from tutorials.
+- **Data and images:** show data and images come from [TVmaze](https://www.tvmaze.com), licensed CC BY-SA 4.0; images are
+  loaded from TVmaze, not stored here. Game mechanics (image first, per-guess feedback, six tries, a shareable daily result)
+  are inspired by guessing games such as Framed and Wordle; no code, art or names were taken from them.
 
 ## Screenshots
-_To do (task C)._
+Home with the difficulty switch:
+
+![Home page: Easy / Medium / Hard switch, Play button, daily puzzle and theme buttons](docs/screenshot-home.jpg)
+
+A round in progress: zoomed still, a text clue, two skips and one comparison row:
+
+![A round in progress with skips as thin bars and a comparison row for a wrong guess](docs/screenshot-round.jpg)
+
+The end of a round: answer, points and the result line at the top:
+
+![A solved round: green border, the answer, points and the shareable result line](docs/screenshot-solved.jpg)
