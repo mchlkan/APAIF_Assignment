@@ -21,7 +21,9 @@ RECENT_ROUNDS = 20  # shows from the last 20 rounds are avoided when the pool al
 
 STATUS_CHOICES = ("Any", "Running", "Ended")
 RUNTIME_CHOICES = ("Any", "≤ 30 min", "> 30 min")
-DIFFICULTY_CHOICES = ("Easy", "Medium", "Hard")  # none chosen = any
+# Difficulty = how far down the fame ranking (pool.assign_rank) a game may reach. Easy = the 100 best-known shows.
+LEVELS = {"Easy": 100, "Medium": 200, "Hard": 500}
+DAILY_TOP = LEVELS["Easy"]  # the daily puzzle is always a show everybody could know
 
 # The board shows the episode still zoomed in and zooms out with every wrong guess (index = wrong guesses so far).
 # From the 3rd guess on a different still is shown. With fewer stills than indexes, the last one repeats.
@@ -45,19 +47,17 @@ class Filters:
     countries: tuple = ()  # country codes
     languages: tuple = ()
     runtime: str = "Any"
-    difficulty: tuple = ()  # tiers: "easy", "medium", "hard"
+    top: int | None = None  # only the `top` best-known shows (rank <= top); None = the whole pool
 
     def to_json(self) -> str:
         return json.dumps(asdict(self))
 
 
-# What the Play button and the four preset buttons on the home page start.
-DEFAULT_FILTERS = Filters(difficulty=("easy", "medium"))
+# The theme buttons on the home page.
 PRESETS = {
     "Classics": Filters(year_max=1999),
     "Anime": Filters(types=("Animation",), languages=("Japanese",)),
     "Crime night": Filters(genres=("Crime",)),
-    "Hard mode": Filters(difficulty=("hard",)),
 }
 
 # Names shown to the player -> the Filters fields that belong to them. Used to find the most restrictive one.
@@ -69,7 +69,7 @@ FILTER_FIELDS = {
     "Country": ("countries",),
     "Language": ("languages",),
     "Episode length": ("runtime",),
-    "Difficulty": ("difficulty",),
+    "Difficulty": ("top",),
 }
 
 
@@ -102,8 +102,8 @@ def filter_pool(df: pd.DataFrame, f: Filters) -> pd.DataFrame:
         mask &= df["runtime"] <= 30  # shows without a runtime (NaN) are excluded: comparison is False
     elif f.runtime == "> 30 min":
         mask &= df["runtime"] > 30
-    if f.difficulty:
-        mask &= df["difficulty"].isin(f.difficulty)
+    if f.top is not None:
+        mask &= df["rank"] <= f.top
     return df[mask]
 
 
@@ -147,8 +147,8 @@ def points(guesses_used: int, solved: bool) -> int:
 
 
 def daily_show_id(df: pd.DataFrame, day: date) -> int | None:
-    """Today's show: an easy one, picked by a generator seeded with the date, so everyone gets the same."""
-    easy = sorted(int(i) for i in df.loc[df["difficulty"] == "easy", "id"])
+    """Today's show: one of the DAILY_TOP best known, picked by a generator seeded with the date, so everyone gets the same."""
+    easy = sorted(int(i) for i in df.loc[df["rank"] <= DAILY_TOP, "id"])
     if not easy:
         return None
     return random.Random(day.isoformat()).choice(easy)

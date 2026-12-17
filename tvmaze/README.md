@@ -27,9 +27,12 @@ Tests use a fake session, so they never touch the network.
 Raising the bar gave a pool of well-known shows and a snapshot under 3 MB. Famous shows (Friends, Lost, Sherlock) all score 94 or more.
 
 **Difficulty.** TVmaze's `weight` saturates (about 1,900 shows score 95 to 100), so it cannot tell *Breaking Bad* from a 2025 mini-series.
-Every show gets a score = `weight` + `rating` + 4 if English + half a point per year on air (max 5); the pool is ranked by it
-and cut by count: the top **300 are easy**, the next **1,000 medium**, the remaining 1,348 hard. I checked the rule against
-45 hand-picked famous shows: 36 land in "easy" (a first version that favoured recent shows put only 16 there).
+Every show gets a score = `weight` + `rating` + 4 if English + half a point per year on air (max 5), and the pool is ranked by
+it (`rank` 1 = best known). I checked the rule against 45 hand-picked famous shows: 36 rank in the top 300 (a first version that
+favoured recent shows put only 16 there). The game turns the rank into levels: **Easy = top 100, Medium = top 200, Hard = top
+500**, or any "top N" the player types in. The first version cut fixed tiers (300 easy / 1,000 medium / rest hard); in the playtest
+even "easy and medium" felt too hard, so the levels now stay near the top and the player can choose the size. The rule is not
+perfect: non-English hits rank far down (*Squid Game* is number 1,464).
 
 Data from TVmaze.com, licensed [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/); the app credits it with a link.
 
@@ -40,7 +43,7 @@ path can be changed with the environment variable `TVMAZE_DB_PATH`). [`db.py`](d
 
 | Table | Holds | Can be rebuilt? |
 |---|---|---|
-| `shows` | the pool: one row per show, including the derived `difficulty` | yes, from the API (`build_pool.py`) |
+| `shows` | the pool: one row per show, including the derived `rank` | yes, from the API (`build_pool.py`) |
 | `show_details` | cache of the per-round API calls (cast, episodes, alternative titles) | yes, fetched again when needed |
 | `games`, `rounds` | the play history, read by the stats page and the daily streak | no, it is the only data that belongs to the player |
 
@@ -62,9 +65,10 @@ This is the second version of the game. The first version (ten text clues, a "Ne
 round) was playtested and judged not fun and generic-looking, so the game loop and the look were rebuilt; the reasons and the research
 are in [`docs/plan.md`](docs/plan.md), section "v2".
 
-**Play (home).** One big button, **Play**: five rounds with well-known shows (easy and medium tier). Under it the **Daily puzzle**
-and four theme buttons (Classics = before 2000, Anime = Animation in Japanese, Crime night, Hard mode). Everything the first version
-offered as filters (genre, type, era, country, language, status, episode length, difficulty, 3/5/10 rounds) sits behind
+**Play (home).** A level switch (Easy / Medium / Hard, default Medium) and one big button, **Play**: five rounds from the top 100 /
+200 / 500 shows. Under it the **Daily puzzle** and three theme buttons (Classics = before 2000, Anime = Animation in Japanese,
+Crime night). Everything the first version offered as filters (genre, type, era, country, language, status, episode length,
+difficulty as Easy / Medium / Hard, "Pick a number" for any top N, or All, 3/5/10 rounds) sits behind
 **Custom game**, with a live count of matching shows. A game with R rounds needs at least 3 x R matching shows (spares for shows
 with too little material). Below that, Start is disabled and the app names the filter that costs the most shows.
 
@@ -83,7 +87,7 @@ with too little material). Below that, Start is disabled and the app names the f
   guess with 4 or more green/yellow tiles, red: any other wrong guess). After the last round of a custom game a summary shows every round and
   a share text without show names.
 
-**Daily** is one puzzle per day, the same show for everyone with the same pool: an easy show picked by a random generator seeded
+**Daily** is one puzzle per day, the same show for everyone with the same pool: a top-100 show picked by a random generator seeded
 with the date. One attempt; afterwards the page shows the answer and the time until the next puzzle. The page also shows the streak
 (consecutive days with a solved puzzle). Daily #1 is 2026-12-01; earlier days count as #1.
 

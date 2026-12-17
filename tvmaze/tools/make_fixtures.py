@@ -56,7 +56,7 @@ def to_row(show: dict) -> dict:
         "premiered_year": int(premiered[:4]) if premiered else None,
         "rating": show["rating"]["average"],
         "weight": show["weight"],
-        "difficulty": None,  # set below
+        "rank": None,  # set below
         "network": channel.get("name"),
         "country_code": country.get("code"),
         "country": country.get("name"),
@@ -86,11 +86,10 @@ def main() -> None:
     shows = [details[i] for i in DETAIL_IDS] + candidates[: 60 - len(DETAIL_IDS)]
     rows = [to_row(s) for s in shows]
 
-    # Placeholder tiers so filters can be tested: most popular third = easy, then medium, then hard.
-    # Stream A calibrates the real rule on the full pool.
+    # Placeholder rank so filters can be tested: by weight, then rating. pool.assign_rank has the real rule.
     ranked = sorted(rows, key=lambda r: (-r["weight"], -(r["rating"] or 0)))
-    for i, row in enumerate(ranked):
-        row["difficulty"] = ("easy", "medium", "hard")[i * 3 // len(ranked)]
+    for i, row in enumerate(ranked, start=1):
+        row["rank"] = i
 
     rows.sort(key=lambda r: r["id"])
     (OUT / "sample_pool.json").write_text(json.dumps(rows, indent=1, ensure_ascii=False), encoding="utf-8")

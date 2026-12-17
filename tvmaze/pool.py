@@ -1,7 +1,7 @@
 """The show pool: which TVmaze shows are good game material, how hard each one is, and where they are stored.
 
 Flow: build_pool.py fetches every /shows page -> show_to_row() keeps and flattens the good ones
--> assign_difficulty() ranks them -> save_pool() writes the `shows` table -> write_snapshot() saves a JSON copy
+-> assign_rank() ranks them -> save_pool() writes the `shows` table -> write_snapshot() saves a JSON copy
 that is committed, so a fresh clone can play without calling the API (ensure_pool() loads it).
 get_details() is the one place the game talks to the API during play, with a database cache.
 """
@@ -25,7 +25,7 @@ GAME_TYPES = {"Scripted", "Animation", "Reality", "Documentary", "Game Show", "T
 # Order of the `shows` table columns = keys of every row dict = keys of the snapshot.
 COLUMNS = [
     "id", "name", "type", "language", "genres", "status", "runtime", "premiered", "ended", "premiered_year",
-    "rating", "weight", "difficulty", "network", "country_code", "country", "image_medium", "image_original",
+    "rating", "weight", "rank", "network", "country_code", "country", "image_medium", "image_original",
     "summary", "tvmaze_url", "updated_at",
 ]
 
@@ -37,7 +37,7 @@ def now() -> str:
 def show_to_row(api_show: dict) -> dict | None:
     """Turn one show from the API into a `shows` row, or None if it does not belong in the pool.
 
-    Difficulty and updated_at are filled in later (assign_difficulty / save_pool).
+    Rank and updated_at are filled in later (assign_rank / save_pool).
     """
     image = api_show.get("image")
     weight = api_show.get("weight")
@@ -69,7 +69,7 @@ def show_to_row(api_show: dict) -> dict | None:
         "premiered_year": int(premiered[:4]),
         "rating": (api_show.get("rating") or {}).get("average"),
         "weight": weight,
-        "difficulty": None,
+        "rank": None,
         "network": channel.get("name"),
         "country_code": country.get("code"),
         "country": country.get("name"),
@@ -82,8 +82,8 @@ def show_to_row(api_show: dict) -> dict | None:
 
 
 # --- Difficulty -------------------------------------------------------------
-EASY_COUNT = 300     # the most recognisable shows
-MEDIUM_COUNT = 1000  # the next ones; everything else is hard
+# Every show gets a rank (1 = best known). The game turns it into levels: Easy = top 100, Medium = top 200,
+# Hard = top 500, or any "top N" the player types in (game.LEVELS).
 
 
 def years_on_air(row: dict) -> int:
@@ -100,7 +100,7 @@ def difficulty_score(row: dict) -> float:
       * rating: people talk about shows they like (up to +10)
       * English language: the players' language (+4)
       * years on air, capped at 10: long-running shows are the ones everybody has seen (up to +5)
-    Calibrated on the real pool: 36 of 45 hand-picked famous shows land in the easy tier.
+    Calibrated on the real pool: 36 of 45 hand-picked famous shows rank in the top 300.
     """
     score = row["weight"] + (row["rating"] or 0)
     if row["language"] == "English":
@@ -108,20 +108,15 @@ def difficulty_score(row: dict) -> float:
     return score + min(years_on_air(row), 10) / 2
 
 
-def assign_difficulty(rows: list[dict]) -> list[dict]:
-    """Rank the whole pool and cut it into tiers by count: top EASY_COUNT easy, next MEDIUM_COUNT medium, rest hard.
+def assign_rank(rows: list[dict]) -> list[dict]:
+    """Rank the whole pool by difficulty_score: 1 = the most recognisable show.
 
-    Counts instead of score thresholds keep the tier sizes stable when the pool grows or shrinks.
+    A rank instead of fixed tiers lets the player choose any "top N" in the game.
     The id is the last sort key so equal scores always rank the same way.
     """
     ranked = sorted(rows, key=lambda r: (-difficulty_score(r), r["id"]))
-    for position, row in enumerate(ranked):
-        if position < EASY_COUNT:
-            row["difficulty"] = "easy"
-        elif position < EASY_COUNT + MEDIUM_COUNT:
-            row["difficulty"] = "medium"
-        else:
-            row["difficulty"] = "hard"
+    for position, row in enumerate(ranked, start=1):
+        row["rank"] = position
     return rows
 
 
@@ -165,6 +160,11 @@ def ensure_pool(conn, snapshot_path=SNAPSHOT_PATH) -> int:
 
     Returns the number of shows in the table afterwards (0 means there is no pool and no snapshot).
     """
+    columns = {row["name"] for row in conn.execute("pragma table_info(shows)")}
+    if "rank" not in columns:  # a database made before the rank column existed: add it, fill it from the snapshot
+        conn.execute("alter table shows add column rank integer")
+        if Path(snapshot_path).exists():
+            load_snapshot(conn, snapshot_path)  # an upsert, so games that point at these shows stay valid
     count = conn.execute("select count(*) from shows").fetchone()[0]
     if count == 0 and Path(snapshot_path).exists():
         load_snapshot(conn, snapshot_path)

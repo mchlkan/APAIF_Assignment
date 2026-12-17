@@ -41,7 +41,7 @@ def test_show_to_row_matches_the_sample_pool_rows(show_id, monkeypatch):
     expected = next(r for r in SAMPLE_ROWS if r["id"] == show_id)
     assert list(row) == pool.COLUMNS
     assert list(row) == list(expected)
-    ignore = {"difficulty", "updated_at"}
+    ignore = {"rank", "updated_at"}
     assert {k: v for k, v in row.items() if k not in ignore} == {k: v for k, v in expected.items() if k not in ignore}
 
 
@@ -79,22 +79,16 @@ def fake_rows(n):
              "ended": "2005-01-01"} for i in range(n)]
 
 
-def test_difficulty_tier_sizes(monkeypatch):
-    monkeypatch.setattr(pool, "EASY_COUNT", 3)
-    monkeypatch.setattr(pool, "MEDIUM_COUNT", 5)
-    rows = pool.assign_difficulty(fake_rows(20))
-    tiers = [r["difficulty"] for r in rows]
-    assert (tiers.count("easy"), tiers.count("medium"), tiers.count("hard")) == (3, 5, 12)
+def test_rank_is_1_to_n_without_gaps():
+    rows = pool.assign_rank(fake_rows(20))
+    assert sorted(r["rank"] for r in rows) == list(range(1, 21))
 
 
-def test_higher_weight_is_never_harder(monkeypatch):
-    monkeypatch.setattr(pool, "EASY_COUNT", 3)
-    monkeypatch.setattr(pool, "MEDIUM_COUNT", 5)
-    rows = pool.assign_difficulty(fake_rows(20))
-    order = {"easy": 0, "medium": 1, "hard": 2}
+def test_higher_weight_is_never_ranked_lower():
+    rows = pool.assign_rank(fake_rows(20))
     by_weight = sorted(rows, key=lambda r: -r["weight"])
-    levels = [order[r["difficulty"]] for r in by_weight]
-    assert levels == sorted(levels)
+    ranks = [r["rank"] for r in by_weight]
+    assert ranks == sorted(ranks)
 
 
 def test_tiebreaks_rating_english_and_years_on_air():
@@ -111,9 +105,9 @@ def test_running_show_counts_years_up_to_today():
     assert pool.years_on_air(row) >= 26
 
 
-def test_difficulty_is_deterministic():
-    first = [r["difficulty"] for r in pool.assign_difficulty(fake_rows(50))]
-    second = [r["difficulty"] for r in pool.assign_difficulty(list(reversed(fake_rows(50))))[::-1]]
+def test_rank_is_deterministic():
+    first = [r["rank"] for r in pool.assign_rank(fake_rows(50))]
+    second = [r["rank"] for r in pool.assign_rank(list(reversed(fake_rows(50))))[::-1]]
     assert first == second
 
 
@@ -217,8 +211,8 @@ def test_build_stops_at_404_and_keeps_only_good_shows(conn):
 
     rows = build_pool.build(conn, FakePagesApi(), log=lambda message: None)
     assert [r["id"] for r in rows] == [1]
-    assert conn.execute("select id, difficulty from shows").fetchall()[0]["difficulty"] == "easy"
-    assert "easy" in build_pool.summary(rows)
+    assert conn.execute("select id, rank from shows").fetchall()[0]["rank"] == 1
+    assert "Easy" in build_pool.summary(rows)
 
 
 def test_build_respects_max_pages(conn):
@@ -228,3 +222,21 @@ def test_build_respects_max_pages(conn):
     api.pages[1] = [good_show(id=3)]
     rows = build_pool.build(conn, api, max_pages=1, log=lambda message: None)
     assert [r["id"] for r in rows] == [1]
+
+
+def test_old_database_without_rank_gets_the_column_and_ranks(tmp_path):
+    import sqlite3
+
+    path = tmp_path / "old.db"
+    old_schema = (Path(db.__file__).parent / "schema.sql").read_text().replace("rank integer,", "difficulty text,")
+    old = sqlite3.connect(path)
+    old.executescript(old_schema)  # the schema as it was before the rank column
+    old.execute("insert into shows (id, name, genres, difficulty) values (169, 'Breaking Bad', '[]', 'easy')")
+    old.commit()
+    old.close()
+    snapshot = tmp_path / "snap.json"
+    snapshot.write_text(json.dumps([{**r, "rank": i} for i, r in enumerate(SAMPLE_ROWS, 1)]), encoding="utf-8")
+
+    conn = db.connect(path)
+    pool.ensure_pool(conn, snapshot)
+    assert conn.execute("select count(*) from shows where rank is null").fetchone()[0] == 0

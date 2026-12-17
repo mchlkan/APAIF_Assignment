@@ -57,15 +57,21 @@ def test_runtime_filter(df):
     assert len(short) + len(long) <= len(df)  # shows without a runtime match neither
 
 
-def test_difficulty_filter_takes_several_tiers(df):
-    assert len(game.filter_pool(df, Filters(difficulty=("easy",)))) == 20
-    assert len(game.filter_pool(df, Filters(difficulty=("hard",)))) == 20
-    assert len(game.filter_pool(df, Filters(difficulty=("easy", "medium")))) == 40
+def test_top_filter_keeps_the_best_known_shows(df):
+    top = game.filter_pool(df, Filters(top=20))
+    assert len(top) == 20 and top["rank"].max() == 20
+    assert len(game.filter_pool(df, Filters(top=1000))) == len(df)  # more than the pool: everything
+    assert len(game.filter_pool(df, Filters())) == len(df)
+
+
+def test_levels_get_bigger_from_easy_to_hard():
+    assert list(game.LEVELS) == ["Easy", "Medium", "Hard"]
+    assert list(game.LEVELS.values()) == sorted(game.LEVELS.values()) == [100, 200, 500]
 
 
 def test_filters_combine_with_and(df):
-    both = game.pool_count(df, Filters(difficulty=("easy",), status="Ended"))
-    assert both <= game.pool_count(df, Filters(difficulty=("easy",)))
+    both = game.pool_count(df, Filters(top=20, status="Ended"))
+    assert both <= game.pool_count(df, Filters(top=20))
     assert both <= game.pool_count(df, Filters(status="Ended"))
 
 
@@ -75,7 +81,7 @@ def test_filters_round_trip_to_json():
 
 
 def test_most_restrictive_filter(df):
-    f = Filters(difficulty=("easy",), status="Ended", countries=("JP",))
+    f = Filters(top=40, status="Ended", countries=("JP",))
     # Removing the country filter adds the most shows (only 3 are Japanese).
     assert game.most_restrictive_filter(df, f) == "Country"
 
@@ -120,11 +126,12 @@ def test_points(guesses, solved, expected):
 
 # --- daily -----------------------------------------------------------------------------------
 
-def test_daily_show_is_stable_and_easy(df):
+def test_daily_show_is_stable_and_easy(df, monkeypatch):
+    monkeypatch.setattr(game, "DAILY_TOP", 20)
     day = date(2026, 11, 25)
     pick = game.daily_show_id(df, day)
     assert pick == game.daily_show_id(df, day)
-    assert df.loc[df["id"] == pick, "difficulty"].iloc[0] == "easy"
+    assert df.loc[df["id"] == pick, "rank"].iloc[0] <= 20
 
 
 def test_daily_show_changes_over_days(df):
@@ -133,7 +140,7 @@ def test_daily_show_changes_over_days(df):
 
 
 def test_daily_show_without_easy_shows_is_none(df):
-    assert game.daily_show_id(df[df["difficulty"] != "easy"], date(2026, 11, 25)) is None
+    assert game.daily_show_id(df[df["rank"] > game.DAILY_TOP], date(2026, 11, 25)) is None
 
 
 # --- guess labels ----------------------------------------------------------------------------
@@ -304,11 +311,9 @@ def test_daily_number_counts_from_the_first_of_december():
 
 
 def test_each_preset_is_a_valid_filter_for_the_real_pool_columns(df):
-    assert set(game.PRESETS) == {"Classics", "Anime", "Crime night", "Hard mode"}
+    assert set(game.PRESETS) == {"Classics", "Anime", "Crime night"}
     for name, filters in game.PRESETS.items():
         game.filter_pool(df, filters)  # must not raise
-    assert game.pool_count(df, game.PRESETS["Hard mode"]) == 20
-    assert game.pool_count(df, game.DEFAULT_FILTERS) == 40
 
 
 def test_zoom_gets_wider_and_stills_never_go_backwards():

@@ -407,6 +407,24 @@ def render_game(mode: str, pool_data: dict):
 # Pages
 # ==============================================================================================
 
+CHOOSE_NUMBER, ALL_SHOWS = "Pick a number", "All"
+
+
+def difficulty_picker(df: pd.DataFrame) -> int | None:
+    """Easy / Medium / Hard (the top 100 / 200 / 500 best-known shows), a top N the player types in, or all shows."""
+    level = st.segmented_control("Difficulty", (*game.LEVELS, CHOOSE_NUMBER, ALL_SHOWS), default="Medium",
+                                 key="f_level", persist_state="session") or "Medium"
+    if level in game.LEVELS:
+        top = game.LEVELS[level]
+    elif level == CHOOSE_NUMBER:
+        top = st.number_input("Play with the top how many shows?", min_value=10, max_value=len(df), value=300, step=50,
+                              key="f_top", persist_state="session")
+    else:
+        top = None
+    st.caption(f"From the {top:,} best-known shows." if top else f"From all {len(df):,} shows.")
+    return int(top) if top else None
+
+
 def filter_panel(df: pd.DataFrame) -> tuple[Filters, int]:
     """The custom-game widgets. Returns the chosen filters and the number of rounds."""
     years = (int(df["premiered_year"].min()), int(df["premiered_year"].max()))
@@ -414,6 +432,7 @@ def filter_panel(df: pd.DataFrame) -> tuple[Filters, int]:
     country_names = df.dropna(subset=["country_code"]).drop_duplicates("country_code").set_index("country_code")["country"]
     by_frequency = df["country_code"].value_counts().index  # most common first, so US is on top
 
+    top = difficulty_picker(df)
     chosen_genres = st.multiselect("Genres", genres, key="f_genres", persist_state="session", placeholder="Any genre")
     chosen_types = st.multiselect("Type", sorted(df["type"].dropna().unique()), key="f_types",
                                   persist_state="session", placeholder="Any type")
@@ -427,8 +446,6 @@ def filter_panel(df: pd.DataFrame) -> tuple[Filters, int]:
     status = st.segmented_control("Status", game.STATUS_CHOICES, default="Any", key="f_status", persist_state="session")
     runtime = st.segmented_control("Episode length", game.RUNTIME_CHOICES, default="Any", key="f_runtime",
                                    persist_state="session")
-    tiers = st.pills("Difficulty (none selected means all)", game.DIFFICULTY_CHOICES, selection_mode="multi",
-                     key="f_difficulty", persist_state="session")
     rounds = st.segmented_control("Rounds", game.ROUND_CHOICES, default=5, key="f_rounds", persist_state="session")
 
     # A deselected segmented control returns None: treat it as the default.
@@ -436,7 +453,7 @@ def filter_panel(df: pd.DataFrame) -> tuple[Filters, int]:
         genres=tuple(chosen_genres), types=tuple(chosen_types), countries=tuple(countries), languages=tuple(languages),
         # Leave the era open at the edges, so it still means "any" if the pool grows.
         year_min=year_min if year_min > years[0] else None, year_max=year_max if year_max < years[1] else None,
-        status=status or "Any", runtime=runtime or "Any", difficulty=tuple(t.lower() for t in tiers or ()),
+        status=status or "Any", runtime=runtime or "Any", top=top,
     )
     return filters, rounds or 5
 
@@ -464,9 +481,12 @@ def home_view(df: pd.DataFrame, today: date):
     st.write("Guess the TV show from one zoomed-in picture. Each wrong guess shows how close you were "
              "and zooms the picture out. You have six guesses.")
 
+    level = st.segmented_control("Difficulty", tuple(game.LEVELS), default="Medium", key="home_level",
+                                 persist_state="session", label_visibility="collapsed") or "Medium"
     st.button("Play", type="primary", width="stretch", key="play",
-              on_click=start_custom, args=(game.DEFAULT_FILTERS, 5, df))
-    st.caption("Five rounds with well-known shows.")
+              on_click=start_custom, args=(Filters(top=game.LEVELS[level]), 5, df))
+    st.caption(f"Five rounds from the {game.LEVELS[level]} best-known shows. "
+               "Pick any number of shows in a custom game.")
 
     if st.button("Daily puzzle", width="stretch"):
         st.switch_page(DAILY_PAGE)
@@ -543,7 +563,7 @@ def daily_page():
         st.write("You have played today's puzzle.")
         board(board_data(saved_game, pool_data, extra), key="board_daily_saved", on_action=lambda: None)
     elif game.daily_show_id(df, today) is None:
-        st.info("The pool has no easy shows yet, so there is no daily puzzle.")
+        st.info("The pool has no ranked shows yet, so there is no daily puzzle.")
         return
     else:
         st.write(f"Daily #{game.daily_number(today)}. One show a day, the same for everybody, and one attempt.")

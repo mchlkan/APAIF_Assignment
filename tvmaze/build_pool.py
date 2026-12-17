@@ -12,6 +12,7 @@ import time
 from collections import Counter
 
 import db
+import game
 import pool
 import tvmaze_api
 
@@ -30,8 +31,8 @@ def build(conn, api, max_pages=None, log=print) -> list[dict]:
         log(f"page {page}: {seen} shows seen, {len(rows)} kept")
         page += 1
 
-    # Difficulty is a ranking over the whole pool, so it can only be set after the last page.
-    pool.assign_difficulty(rows)
+    # The rank is over the whole pool, so it can only be set after the last page.
+    pool.assign_rank(rows)
     pool.save_pool(conn, rows)
     log(f"done: {seen} shows seen on {page} pages, {len(rows)} kept")
     return rows
@@ -43,7 +44,7 @@ def summary(rows: list[dict]) -> str:
         return dict(sorted(Counter(key(r) for r in rows).items()))
 
     return "\n".join([
-        f"per tier:   {count(lambda r: r['difficulty'])}",
+        f"per level:  {count(lambda r: next((name for name, top in game.LEVELS.items() if r['rank'] <= top), 'beyond'))}",
         f"per type:   {count(lambda r: r['type'])}",
         f"per decade: {count(lambda r: f'{r['premiered_year'] // 10 * 10}s')}",
         f"per language (top 8): {dict(Counter(r['language'] for r in rows).most_common(8))}",

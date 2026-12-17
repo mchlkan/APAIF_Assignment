@@ -15,7 +15,7 @@ create table if not exists shows (
   premiered_year integer,          -- derived, for the era filter
   rating real,
   weight integer,                  -- TVmaze popularity score 0-100
-  difficulty text check (difficulty in ('easy', 'medium', 'hard')),
+  rank integer,                    -- 1 = most recognisable show (pool.assign_rank); Easy/Medium/Hard = top 100/200/500
   network text,                    -- network name, or webChannel name for streaming shows
   country_code text,
   country text,
