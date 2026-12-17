@@ -539,9 +539,7 @@ def finished_daily_round(played, df: pd.DataFrame) -> tuple[dict, dict]:
     if misses is None:  # saved without them: only the count is known
         guesses, share = [], game.plain_result_line(int(played["guesses_used"]), solved, number)
     else:
-        guesses = [{"id": None, "name": "", "skipped": m == "skip", "correct": False, "cells": []} for m in misses]
-        if solved:
-            guesses.append({"id": None, "name": "", "skipped": False, "correct": True, "cells": []})
+        guesses = game.saved_guesses(misses, solved)
         share = game.result_line(misses, solved, number)
     g = {"mode": "daily", "nonce": "saved", "round_no": 1, "rounds": 1, "daily_date": date.today().isoformat(),
          "queue": [], "preload": []}

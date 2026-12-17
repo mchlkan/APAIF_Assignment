@@ -304,6 +304,13 @@ def test_a_skip_is_not_a_wrong_guess_in_the_squares():
     assert game.squares(["skip", "wrong"], False) == "⬛🟥"
 
 
+def test_saved_guesses_become_bars_in_order_with_the_solved_one_last():
+    saved = game.saved_guesses(["skip", "wrong"], True)
+    assert [(g["skipped"], g["correct"]) for g in saved] == [(True, False), (False, False), (False, True)]
+    assert all(g["cells"] == [] for g in saved)  # no tiles were saved
+    assert len(game.saved_guesses(["wrong"] * 6, False)) == 6
+
+
 def test_daily_number_counts_from_the_first_of_december():
     assert game.daily_number(date(2026, 12, 1)) == 1
     assert game.daily_number(date(2026, 12, 12)) == 12

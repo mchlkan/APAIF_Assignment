@@ -75,17 +75,20 @@ with too little material). Below that, Start is disabled and the app names the f
 **A round** is built around one picture: an episode still, zoomed in three times on a random spot. You have **six guesses**.
 - The guess box works like a search box: type, pick with the mouse or the arrow keys and Enter. It searches the **whole** pool, so
   the list itself gives nothing away. Typing is forgiving (case, accents, a leading "The", punctuation, small typos like
-  "braking bad"). **Skip** counts as a guess.
-- Every wrong guess adds a row of seven tiles comparing the guessed show with the hidden one: premiere year, genres, network,
+  "braking bad"). **Skip** counts as a guess and fills its slot with a thin grey bar.
+- The six guesses are **six fixed slots**, shown from the start (like Wordle) and filled top to bottom. A wrong guess fills its
+  slot with a row of seven tiles comparing the guessed show with the hidden one: premiere year, genres, network,
   country, type, rating and status. Green is the same, yellow is close, grey is different. Colour is never the only signal: each
   tile also has a symbol (checkmark, tilde, cross, or arrows that point towards the answer, doubled when far off).
 - Every wrong guess also zooms the picture out one step, and from the third guess a different episode still appears. Text clues
   arrive with later wrong guesses: an episode title (after 2), two character names (3), the plot summary with the show's name
   blacked out (4) and the lead actor (5).
-- Solving on guess *k* earns 7 - *k* points (6 down to 1). After the round the answer appears (poster, year, network, a link to
-  TVmaze) with a **result line to copy**, for example `Clue by Clue · Daily #12  🟥🟥🟨🟩  4/6` (green: solved, yellow: a close wrong
-  guess with 4 or more green/yellow tiles, red: any other wrong guess). After the last round of a custom game a summary shows every round and
-  a share text without show names.
+- Solving on guess *k* earns 7 - *k* points (6 down to 1). **The end of a round is shown at the top**: the picture zooms out
+  fully with a green (solved) or red (lost) border, and directly under it come "It was **Show**" (poster, year, network, country),
+  the points, the **result line** and the Next round / Copy result buttons, all visible without scrolling. The guess box
+  disappears; the slots and clues stay below. The result line has one square per guess made: 🟩 the solved guess, 🟥 a wrong
+  guess, ⬛ a skip, nothing for unused guesses, for example `Clue by Clue #12  ⬛🟥⬛🟩  4/6`. After the last round of a custom game
+  a summary shows every round and a share text without show names.
 
 **Daily** is one puzzle per day, the same show for everyone with the same pool: a top-100 show picked by a random generator seeded
 with the date. One attempt; afterwards the page shows the answer and the time until the next puzzle. The page also shows the streak
@@ -111,8 +114,9 @@ player walks away from are not counted anywhere.
 - **Layout:** one narrow column that is the phone layout, centred on desktop (works from 375 px wide, no horizontal scrolling).
   The board reacts to its own width (container query): seven tiles per row when there is room, four plus three on a phone.
 - All game state is one dictionary in `st.session_state` per mode. A daily game is written to the database only when the round ends,
-  and only the number of guesses is stored (the existing table column `clues_used` now holds the guesses used), so a daily
-  puzzle reopened later shows the answer but not the individual guess rows.
+  and the table keeps only the number of guesses (the column `clues_used` now holds the guesses used). Which misses were skips
+  and which were wrong guesses is stored as a small JSON list in `games.filters_json`, a column daily games do not use, so a daily
+  puzzle reopened later shows the answer, its result line with the right squares and a thin bar per slot, but not the comparison rows.
 - The look is the theme in `.streamlit/config.toml` plus the board's own stylesheet. Same colours as before, but used sparingly: the
   orange accent is only for the primary button, and the font is the system font.
 

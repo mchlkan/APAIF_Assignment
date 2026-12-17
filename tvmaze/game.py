@@ -332,6 +332,15 @@ def result_line(misses: list[str], solved: bool, daily_no: int | None = None) ->
     return f"{_title(daily_no)}  {squares(misses, solved)}  {used if solved else 'X'}/{MAX_GUESSES}"
 
 
+def saved_guesses(misses: list[str], solved: bool) -> list[dict]:
+    """The guesses of a finished round reopened from the database, for the board: no names or comparison tiles
+    (only the kind of miss was saved), so every slot becomes a thin bar."""
+    guesses = [{"id": None, "name": "", "skipped": m == "skip", "correct": False, "cells": []} for m in misses]
+    if solved:
+        guesses.append({"id": None, "name": "", "skipped": False, "correct": True, "cells": []})
+    return guesses
+
+
 def plain_result_line(guesses_used: int, solved: bool, daily_no: int | None = None) -> str:
     """The line without squares, for a daily game saved before the squares were stored (only the count is known)."""
     return f"{_title(daily_no)}  {guesses_used if solved else 'X'}/{MAX_GUESSES}"

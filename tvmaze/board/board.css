@@ -124,7 +124,7 @@
 .answer-facts { margin-top: 2px; color: var(--muted); }
 .answer-points { margin-top: 4px; font-weight: 600; }
 .answer-link { display: inline-block; margin-top: 4px; font-size: 14px; color: var(--muted); text-underline-offset: 3px; }
-.share { margin-top: 10px; padding: 8px 12px; background: var(--surface); border-radius: 8px; overflow-wrap: anywhere; }
+.share { margin-top: 14px; padding: 8px 12px; background: var(--surface); border-radius: 8px; overflow-wrap: anywhere; }
 .answer-buttons { margin-top: 10px; display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
 .board[data-status="won"] .clues, .board[data-status="lost"] .clues { margin-top: 16px; }
 
