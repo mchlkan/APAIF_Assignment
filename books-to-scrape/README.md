@@ -156,7 +156,27 @@ file `books-to-scrape/app.py`, Python 3.12. In *Advanced settings → Secrets* a
 uploaded: the app only reads.
 
 ## Learning
-_To be written by Michael in his own words._
+- **Coordinating several AI agents.** This was the first project where I didn't work with one assistant
+  but with a small team of agents. One central organizer on the best model (Opus) made the plan in
+  `docs/plan.md` and handed out tasks. Two coding agents on a cheaper model (Sonnet) built the scraper and
+  the app at the same time, each in its own Git worktree. A small model (Haiku) ran the tests, and a
+  separate auditor checked the repo with no context. I talked to the agents while others were working.
+- **Build against sample data.** The app agent used a synthetic CSV instead of waiting for the scraper.
+  The same sample mode now lets anyone open the app without a Supabase project.
+- **Read-only access with Supabase.** Row Level Security is on and there is only a read policy, so the
+  app's publishable key can only read. Only the scraper uses the secret key. I checked it: an insert with
+  the publishable key fails with "permission denied".
+- **Free databases go to sleep.** Supabase pauses free projects after about a week with little activity.
+  I got the email exactly one week after deploying. For a live demo that is annoying, so it is in the
+  limitations, and the sample mode always works.
+- **Don't let it look like AI slop.** The first version of the app worked but looked like a generic AI
+  dashboard. I pushed for a design with its own look (a bookshop theme with cover cards) instead of
+  accepting the default.
+- **Challenge: two agents writing code at the same time.** If two agents edit the same file in parallel,
+  their branches conflict and one can break the other's work.
+- **How I approached it:** before they started, the plan fixed `schema.sql` (the contract between
+  scraper and app) and which agent owns which file. No two agents ever touched the same file, and both
+  branches merged into `main` without a single conflict.
 
 ## Limitations and assistance
 **Limitations**
