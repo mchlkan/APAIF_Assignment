@@ -167,9 +167,6 @@ python -m pytest -q
 Python 3.12. No secrets are needed. The SQLite file there is temporary and shared by all visitors, so stats reset when the app
 restarts (see Limitations).
 
-## Learning" section, approved by Michael on 2026-12-17.
-     Paste everything below this comment into tvmaze/README.md under "## Learning" after the merge. -->
-
 ## Learning
 - **Check the API by hand first.** Before planning anything I called the TVmaze API myself. `/shows` comes in
   pages of 240, one details call with `embed` gives cast and episodes together, and the limit is 20 calls per
@@ -234,7 +231,8 @@ restarts (see Limitations).
 - **Libraries:** requests, pandas, Streamlit (custom board component with `st.components.v2`), pytest. No code was copied
   from tutorials.
 - **Data and images:** show data and images come from [TVmaze](https://www.tvmaze.com), licensed CC BY-SA 4.0; images are
-  loaded from TVmaze, not stored here. Game mechanics (image first, per-guess feedback, six tries, a shareable daily result)
+  loaded from TVmaze, not stored here. The committed pool snapshot (`data/pool_snapshot.json`) and the test fixtures are TVmaze
+  data and stay under CC BY-SA 4.0; the repository's MIT license covers only the code. Game mechanics (image first, per-guess feedback, six tries, a shareable daily result)
   are inspired by guessing games such as Framed and Wordle; no code, art or names were taken from them.
 
 ## Screenshots
