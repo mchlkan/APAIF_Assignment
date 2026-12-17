@@ -110,3 +110,17 @@ def test_lost_daily_does_not_count_for_streak(conn):
     daily(conn, "2026-11-23")
     play(conn, [(6, False)], mode="daily", daily_date="2026-11-24")
     assert history.streaks(conn, date(2026, 11, 24)) == (0, 1)
+
+
+def test_daily_game_keeps_wrong_guesses_and_skips_apart(conn):
+    game_id = history.start_game(conn, "daily", 1, filters_json=history.daily_misses_json(["skip", "wrong"]),
+                                 daily_date="2026-11-25")
+    history.save_round(conn, game_id, 1, 169, 3, True, 2, 4)
+    history.finish_game(conn, game_id)
+    found = history.daily_game(conn, date(2026, 11, 25))
+    assert history.daily_misses(found) == ["skip", "wrong"]
+
+
+def test_daily_game_saved_without_misses_gives_none(conn):
+    play(conn, [(2, True)], mode="daily", daily_date="2026-11-25")
+    assert history.daily_misses(history.daily_game(conn, date(2026, 11, 25))) is None

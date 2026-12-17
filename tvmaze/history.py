@@ -6,6 +6,7 @@ v2 note: the column `rounds.clues_used` now stores the number of guesses used (1
 only the meaning moved from "clues visible" to "guesses made".
 """
 
+import json
 from datetime import date, datetime, timedelta
 
 from game import MAX_GUESSES
@@ -46,11 +47,25 @@ def finish_game(conn, game_id: int) -> int:
 def daily_game(conn, day: date):
     """The finished daily game of that day with its round (one row), or None if it was not played yet."""
     return conn.execute(
-        "select g.id, g.score, r.show_id, r.clues_used as guesses_used, r.solved, r.wrong_guesses, r.points "
+        "select g.id, g.score, r.show_id, r.clues_used as guesses_used, r.solved, r.wrong_guesses, r.points, g.filters_json "
         "from games g join rounds r on r.game_id = g.id "
         "where g.mode = 'daily' and g.daily_date = ? and g.finished_at is not null",
         (day.isoformat(),),
     ).fetchone()
+
+
+def daily_misses_json(misses: list[str]) -> str:
+    """What a daily game stores in games.filters_json (unused for daily games, which have no filters): which of the
+    missed guesses were wrong and which were skips, so the result line can be rebuilt after a reload."""
+    return json.dumps({"misses": misses})
+
+
+def daily_misses(row) -> list[str] | None:
+    """The misses saved with a daily game, or None for a game saved without them."""
+    try:
+        return json.loads(row["filters_json"])["misses"]
+    except (TypeError, KeyError, ValueError):
+        return None
 
 
 def recent_show_ids(conn, limit: int = 20) -> list[int]:

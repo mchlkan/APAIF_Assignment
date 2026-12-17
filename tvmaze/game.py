@@ -268,11 +268,6 @@ def compare(guess, answer) -> list[Cell]:
     return cells
 
 
-def closeness(cells: list[Cell]) -> int:
-    """How many of the 7 tiles are green or yellow. Decides the colour of the guess in the result line."""
-    return sum(c.state != "miss" for c in cells)
-
-
 def normalize_title(text: str) -> str:
     """Make two spellings of a title comparable: no case, no accents, no punctuation, no leading The/A/An.
 
@@ -316,24 +311,29 @@ def daily_number(day: date) -> int:
     return max(1, (day - DAILY_START).days + 1)
 
 
-def squares(wrong_closeness: list[int], solved: bool) -> str:
-    """One emoji per guess: 🟨 a wrong guess that was close (4 or more green/yellow tiles), 🟥 any other wrong guess,
-    🟩 the right one. wrong_closeness has one number per wrong guess (a skip counts as a wrong guess with 0)."""
-    return "".join("🟨" if n >= 4 else "🟥" for n in wrong_closeness) + ("🟩" if solved else "")
+SQUARE = {"wrong": "🟥", "skip": "⬛"}
+
+
+def squares(misses: list[str], solved: bool) -> str:
+    """One emoji per guess made: 🟥 a wrong guess, ⬛ a skip, 🟩 the solved guess. Unused guesses show nothing.
+
+    misses: "wrong" or "skip" for every guess that was not the answer, in order.
+    """
+    return "".join(SQUARE[m] for m in misses) + ("🟩" if solved else "")
 
 
 def _title(daily_no: int | None) -> str:
-    return "Clue by Clue" + (f" · Daily #{daily_no}" if daily_no else "")
+    return "Clue by Clue" + (f" #{daily_no}" if daily_no else "")
 
 
-def result_line(wrong_closeness: list[int], solved: bool, daily_no: int | None = None) -> str:
-    """The shareable line, e.g. 'Clue by Clue · Daily #12  🟥🟥🟨🟩  4/6'."""
-    used = len(wrong_closeness) + (1 if solved else 0)
-    return f"{_title(daily_no)}  {squares(wrong_closeness, solved)}  {used if solved else 'X'}/{MAX_GUESSES}"
+def result_line(misses: list[str], solved: bool, daily_no: int | None = None) -> str:
+    """The shareable line, e.g. 'Clue by Clue #12  ⬛🟥⬛🟩  4/6'."""
+    used = len(misses) + (1 if solved else 0)
+    return f"{_title(daily_no)}  {squares(misses, solved)}  {used if solved else 'X'}/{MAX_GUESSES}"
 
 
 def plain_result_line(guesses_used: int, solved: bool, daily_no: int | None = None) -> str:
-    """The same line without squares, for a game played in an earlier session (only the count was saved)."""
+    """The line without squares, for a daily game saved before the squares were stored (only the count is known)."""
     return f"{_title(daily_no)}  {guesses_used if solved else 'X'}/{MAX_GUESSES}"
 
 

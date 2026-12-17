@@ -238,10 +238,6 @@ def test_every_cell_has_a_symbol_so_colour_is_never_the_only_signal(df):
         assert cell.symbol and cell.note
 
 
-def test_closeness_counts_green_and_yellow(df):
-    assert game.closeness(game.compare(row(df, 169), row(df, 169))) == 7
-
-
 # --- v2: guess matching (Postel) ---------------------------------------------------------------
 
 @pytest.mark.parametrize("text, expected", [
@@ -291,17 +287,21 @@ def test_guess_options_are_id_name_label_most_popular_first(df):
 
 # --- v2: result line, daily number, presets ------------------------------------------------------
 
-def test_result_line_matches_the_plan_example():
-    assert game.result_line([0, 5, 1], True, daily_no=12) == "Clue by Clue · Daily #12  🟥🟨🟥🟩  4/6"
+def test_result_line_shows_skips_wrong_guesses_and_the_solved_guess():
+    assert game.result_line(["skip", "wrong", "skip"], True, daily_no=12) == "Clue by Clue #12  ⬛🟥⬛🟩  4/6"
 
 
 def test_result_line_for_a_lost_round_and_a_custom_game():
-    assert game.result_line([1] * 6, False) == "Clue by Clue  🟥🟥🟥🟥🟥🟥  X/6"
+    assert game.result_line(["wrong"] * 6, False) == "Clue by Clue  🟥🟥🟥🟥🟥🟥  X/6"
     assert game.result_line([], True) == "Clue by Clue  🟩  1/6"
 
 
-def test_a_wrong_guess_with_four_close_tiles_is_yellow():
-    assert game.result_line([3, 4], False) == "Clue by Clue  🟥🟨  X/6"
+def test_unused_guesses_show_nothing():
+    assert game.result_line(["wrong", "wrong"], True) == "Clue by Clue  🟥🟥🟩  3/6"  # solved on 3: no squares for 4-6
+
+
+def test_a_skip_is_not_a_wrong_guess_in_the_squares():
+    assert game.squares(["skip", "wrong"], False) == "⬛🟥"
 
 
 def test_daily_number_counts_from_the_first_of_december():
@@ -324,6 +324,6 @@ def test_zoom_gets_wider_and_stills_never_go_backwards():
 
 
 def test_plain_result_line_and_game_text():
-    assert game.plain_result_line(4, True, 12) == "Clue by Clue · Daily #12  4/6"
+    assert game.plain_result_line(4, True, 12) == "Clue by Clue #12  4/6"
     assert game.plain_result_line(6, False) == "Clue by Clue  X/6"
     assert game.game_result_text(["🟥🟩", "🟩"], 9, 12) == "Clue by Clue  9/12\n🟥🟩\n🟩"
